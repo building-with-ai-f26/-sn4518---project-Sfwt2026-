@@ -6,8 +6,8 @@
 - **What changed:** supabase-js 2.119.2 is loaded from jsDelivr with an SRI hash. New sign-in screen (Sign in / Create account) and a loading/error screen with Try again. The app uses the account's cloud store instead of localStorage (the onboarding script's `startApp`). The old "Who's training?" picker is now only the one-time import ("Bring your data into this account?" / "Start fresh instead"). Sign out replaces Switch person and waits for unsaved changes. Waiting changes are flushed on visibilitychange (hidden), pagehide and online. Wording that said "on this device" now says the account.
 - **Bug found while testing:** an error while opening the planner was shown as "Couldn't load your data". The catch now covers only the load.
 - **Checked in Chrome** at `http://127.0.0.1:8765/app/` (`python -m http.server 8765 --bind 127.0.0.1 --directory docs`): supabase-js passes the integrity check, the sign-in screen shows, a bad email gives "Enter your email address.", and there are no console errors. That origin has 1 old test profile, so the import prompt will appear.
-- **Not checked:** real sign-up, sign-in, import, reload and sign-out. The agent can't type passwords that go to Supabase, so the user does these steps. Test accounts (when the user makes them): flexweek-test-a@example.com, flexweek-test-b@example.com. Delete them later in Supabase → Authentication → Users.
-- **Next:** the user runs the manual steps; fix anything found; push and open PR 2 (base: `supabase-accounts-pr1`, or `main` after #14 merges). Then PR 3.
+- **User checked (all worked):** created test account A, imported the old profile, logged a set, reloaded, signed out and back in. The user keeps the password; never store it or ask for it. Remind the user before any step that needs a test-account sign-in.
+- **PR 2 is open as #15** (base `supabase-accounts-pr1`; retarget to `main` once #14 merges). Neither is merged. **Next:** PR 3 (Account B and the A vs B check, SECURITY.md, PRD, AGENTS.md, deploy).
 
 ## 2026-11-28 — Claude Code: PR 1 opened, PR 2 decisions made 
 
