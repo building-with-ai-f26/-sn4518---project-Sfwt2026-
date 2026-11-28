@@ -1,6 +1,13 @@
 # Agent handoff log
 
-## 2026-11-28 — Claude Code: Supabase PR 1 written (start here)
+## 2026-11-28 — Claude Code: PR 1 opened, PR 2 decisions made (start here)
+
+- PR 1 (`04be2b4`) pushed and opened as #14 against `main`. Not merged. 134 tests pass. The live app is unchanged.
+- **User decision:** load supabase-js from a CDN (jsDelivr) with a pinned version and an integrity hash. `cloudstore.js` already uses the supabase-js API.
+- **"Confirm email":** the user asked the agent to turn it off through the Supabase connector, but the connector failed twice (InvalidHTTPResponse). The user turns it off in the dashboard (Authentication → Sign In / Providers → Email) or fixes the connector via `/mcp`. Not done yet.
+- **Next:** PR 2 on a new branch from `supabase-accounts-pr1`: the pinned supabase-js script tag, a sign-in screen, swapping the storage object at `docs/app/index.html` ~line 917, the import prompt, and `flush()` before the page closes. Propose the plan first (it touches several files).
+
+## 2026-11-28 — Claude Code: Supabase PR 1 written
 
 - **Decisions (user approved all four recommendations):** email+password, confirmation off; one profile per account; sign-in required, no guest mode; auth token in localStorage on the shared origin, risk recorded in SECURITY.md "What is left", with a plan to move FlexWeek to its own address in Build 5.
 - The user ran `supabase/schema.sql` in the Supabase SQL editor: it worked. It creates the `user_data` table (`user_id`, `key`, `value` jsonb, `updated_at`), primary key `(user_id, key)`, and Row Level Security so each user can read and change only their own rows; the `anon` role gets no access.
