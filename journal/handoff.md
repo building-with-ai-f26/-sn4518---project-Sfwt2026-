@@ -1,5 +1,17 @@
 # Agent handoff log
 
+## 2026-11-29 — To-do (from the user): change this week only vs. change the base workout
+
+- **Problem:** the only way to change which days you train is Edit base workout, which is permanent: it changes this week and every week after. If something cuts a week short (say one day fewer), there is no way to change just this week.
+- **Wanted:**
+  - A change to this week's days applies only to the current week. The next week starts again from the base workout, unchanged.
+  - The base workout stays the permanent plan, edited only when the person means it.
+- **First step:** split the controls into two clearly separate buttons: **Change base workout** (permanent, every week) and **Adjust this week** (this week only: move, drop or add a day).
+- **Notes for whoever picks this up:**
+  - Today, "Edit this day" already changes one date only, but only its exercises and workout type, not which days you train. Each week is saved on its own (`workoutStore.load(profile, week)` in `docs/app/index.html`), and a new week appears to start fresh from the base workout. Check that before building.
+  - A logged day is final and must stay untouched by either kind of change.
+  - Not started. Plan it before touching several files (AGENTS.md).
+
 ## 2026-11-29 — Claude Code: read-only Supabase connector, "Confirm email" on (start here)
 
 - Branch `supabase-tooling`. `.mcp.json` connects Claude Code to the Supabase MCP server for this project only (`project_ref=hakuxlpcuwmsekvmrmju`) with `read_only=true`; the two Supabase agent skills are in `.agents/skills/` (`skills-lock.json`). Checked: no write tools are offered (no migrations, deploys or branch changes), and `show transaction_read_only` returns `on`. The connector has no tool for Auth settings either way.
