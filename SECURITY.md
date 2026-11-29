@@ -42,6 +42,7 @@
 ## What I fixed
 
 - **Replay:** PostHog Session Replay is on, as the assignment requires, but it masks every input and all page text (`maskAllInputs: true`, `maskTextSelector: '*'`). Recordings show layout and taps but not profile details or workout numbers. Autocapture is off; pageviews are on. Shipped in PR #7; verified live with the screenshot above.
+  - **Changed November 29, 2026 (Build 4 user testing):** masking all page text made replays unreadable: you could see taps but not which button or message. Now every input is still masked, and so is every place that shows a person's own data as text: the nickname/goal/BMI line, the BMI box, the profile picker, the workout history list and popup, and logged sets, reps and weights (`REPLAY_MASK` in `docs/app/index.html`). The app's own labels, buttons, coach explanations and error messages are readable. `tests/replay-privacy.test.js` fails if any of those is unmasked or renamed out from under the mask.
 - **Injection:** the week view now escapes every saved value before showing it. A new test (`tests/modes.test.js`, "saved workout text from storage is shown as text, never run as HTML") plants `<img src=x onerror=alert(1)>` in saved data and checks that it appears as plain text. It failed before the fix and passes after. 118 tests pass.
 - **Guardrail:** added an `AGENTS.md` rule based on the replay mistake: agents must check the assignment requirements before switching off analytics, replay or other required features.
 
