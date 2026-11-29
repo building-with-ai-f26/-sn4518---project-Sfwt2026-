@@ -1,5 +1,31 @@
 # Agent handoff log
 
+## 2026-11-28 — Claude Code: PR 1 opened, PR 2 decisions made (start here)
+
+- PR 1 (`04be2b4`) pushed and opened as #14 against `main`. Not merged. 134 tests pass. The live app is unchanged.
+- **User decision:** load supabase-js from a CDN (jsDelivr) with a pinned version and an integrity hash. `cloudstore.js` already uses the supabase-js API.
+- **"Confirm email":** the user asked the agent to turn it off through the Supabase connector, but the connector failed twice (InvalidHTTPResponse). The user turns it off in the dashboard (Authentication → Sign In / Providers → Email) or fixes the connector via `/mcp`. Not done yet.
+- **Next:** PR 2 on a new branch from `supabase-accounts-pr1`: the pinned supabase-js script tag, a sign-in screen, swapping the storage object at `docs/app/index.html` ~line 917, the import prompt, and `flush()` before the page closes. Propose the plan first (it touches several files).
+
+## 2026-11-28 — Claude Code: Supabase PR 1 written
+
+- **Decisions (user approved all four recommendations):** email+password, confirmation off; one profile per account; sign-in required, no guest mode; auth token in localStorage on the shared origin, risk recorded in SECURITY.md "What is left", with a plan to move FlexWeek to its own address in Build 5.
+- The user ran `supabase/schema.sql` in the Supabase SQL editor: it worked. It creates the `user_data` table (`user_id`, `key`, `value` jsonb, `updated_at`), primary key `(user_id, key)`, and Row Level Security so each user can read and change only their own rows; the `anon` role gets no access.
+- `docs/app/supabase-config.js`: project URL (base, no `/rest/v1/`) and the publishable key. User rule, now in AGENTS.md rule 5: publishable keys may live in `docs/`; secret keys never; never use or ask for the secret key. `tests/supabase-config.test.js` fails if a secret or legacy JWT key appears in `docs/`.
+- `docs/app/cloudstore.js`: `load({ client, userId, onError })` returns a getItem/setItem/removeItem store backed by `user_data` (loads all of the user's rows at sign-in, reads from memory, saves in the background with merged writes, keeps and retries failed writes, `flush()`, `pendingCount()`). `importProfile(cloud, localStorage, profileId)` copies one local profile into an empty account and refuses if the account already has data. `tests/cloudstore.test.js` (15 tests) uses a fake Supabase client. 134 tests pass.
+- **Not wired in:** `index.html` loads neither file yet; the live app is unchanged. Nothing committed yet.
+- **Open:** load supabase-js from a CDN with a pinned version (recommended) or call Supabase's REST/Auth API directly; the user hasn't chosen. In the Supabase dashboard, turn off "Confirm email" (Auth → Providers → Email) before PR 2 testing; that's a project setting, so ask first.
+- **Next:** commit PR 1 when the user agrees. Then PR 2: sign-in screen, swap the storage object at `docs/app/index.html` ~line 917, import prompt, and `flush()` before the page closes.
+
+## 2026-11-28 — Claude Code: Supabase accounts planned, plugin installed
+
+- Caught up: nothing committed since Nov 24; `build-3-pages` equals `origin/main` (PR #13). Build 3 grade not released. Build 4 (Test & Improve) due Mon Nov 30 at noon, not handed in.
+- **User decision:** implement real accounts with Supabase so people log in and see their own history (the Build 3 item that was skipped).
+- **Proposed plan (awaiting the user's approval of 4 decisions):** one `user_data` table (`user_id`, `key`, `value` jsonb, `updated_at`) with RLS `user_id = auth.uid()`; new `docs/app/cloudstore.js` that loads the user's rows into memory at sign-in and writes through to Supabase, swapped in for `localStorage` at `docs/app/index.html` ~line 917 (all stores already take a getItem/setItem/removeItem object); sign-in screen; one-time import of existing local data. PRs: (1) schema SQL + cloudstore.js + tests with a fake client, (2) sign-in UI + wiring + import, (3) Account A vs B test, SECURITY.md, PRD, AGENTS.md, deploy. Estimate 4–6 h.
+- **Open decisions (recommendations in brackets):** sign-in method [email+password, confirmation off: built-in Supabase email is rate-limited]; profiles per account [one]; sign-in required [yes, no guest mode]; auth token in localStorage on the shared `building-with-ai-f26.github.io` origin [document now, own origin in Build 5].
+- **Supabase plugin installed** for Claude Code at user scope (`npx plugins add supabase-community/supabase-plugin --target claude-code --yes`; project scope isn't supported by the installer). It bundles the Supabase MCP server (`https://mcp.supabase.com/mcp`) and two skills. Not installed for Codex yet (same command with `--target codex`).
+- **Next:** user restarts Claude Code, authenticates via `/mcp` → supabase, creates a free Supabase project, answers the decisions. Then scope the MCP URL with `?project_ref=<id>` and start PR 1. Creating the project and any DB/key change is "Ask me first".
+
 ## 2026-11-24 — Claude Code: Week strip replaces the Next workout banner
 
 - Correction to the entry below: PR #11 (`db79cc0`) already merged the redesign and day-picker work into `main`, so it is live. `gh` is logged in and working.
