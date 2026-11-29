@@ -1,5 +1,21 @@
 # Agent handoff log
 
+## 2026-11-29 (evening) — Claude Code: Build 4 prep, replay text, main-screen redesign (start here)
+
+- **Build 4 = Track B (user testing)**, due Mon Nov 30 at noon. Requirements are on Icerynk: test with 3–5 people outside class without coaching, watch their PostHog replays, fix the top 3 problems, and post before-and-after evidence, PRD v4 and the Build 4 log on the product page.
+- **PR #18 and #19 merged** (`de2a547`); the site has updated and the live app was checked. #19 contains:
+  - **Replays:** inputs are still masked, and so is all text showing a person's own data (`REPLAY_MASK` in `docs/app/index.html`). App labels, buttons and messages are now readable. Guarded by `tests/replay-privacy.test.js`; SECURITY.md updated.
+  - **Main screen redesign:** made with Impeccable, option C, chosen by the user. The gym photo now shows the picked day (today by default): a neon date tag, the workout name as title, the exercise count, Start workout / Edit this day, and a whiteboard of the day's exercises. Below it: "Your week" (day picker, orange = scheduled, neon green = picked, "✓ Logged", plus the legend) and a short Base workout card. Logging or editing turns the panel into a plain card. 165 tests pass.
+- **Impeccable** is now installed as a Claude Code plugin (`/impeccable`). `.impeccable/` has stale-setup findings (`/impeccable doctor`), and v4.12 is available; neither was acted on. A "clarify" wording proposal (sign-in and onboarding text, consistent "base workout" naming) was shown but not applied.
+- **Not verified:** the user hasn't yet checked a live replay in PostHog (the agent has no PostHog access). The logging and editing views after the redesign were covered by tests, not screenshots.
+- **Watch out:**
+  - Supabase's built-in email sends only a few messages an hour, and every tester must confirm their email. Space testers out or connect SMTP (a dashboard change for the user).
+  - A 404 on the app usually means the leading dash in `/-sn4518---project-Sfwt2026-/` was dropped.
+- **Next:**
+  - The user checks a live replay and takes "before" screenshots, then sends to testers.
+  - Tomorrow: replay notes → top 3 fixes → product page (testing summary, PRD v4, Build 4 log, including today's redesign) → submit with a PostHog screenshot.
+  - Open to-dos are below.
+
 ## 2026-11-29 — To-do (from the user): change this week only vs. change the base workout
 
 - **Problem:** the only way to change which days you train is Edit base workout, which is permanent: it changes this week and every week after. If something cuts a week short (say one day fewer), there is no way to change just this week.
