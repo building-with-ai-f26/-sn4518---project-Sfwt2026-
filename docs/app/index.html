@@ -331,11 +331,7 @@
       </div>
     </div>
 
-    <section class="week-strip" id="week-strip" aria-labelledby="week-strip-title" hidden>
-      <h2 id="week-strip-title">This week</h2>
-      <ol id="week-strip-days"></ol>
-      <p class="week-strip-key"><span class="key-item"><span class="key planned"></span>Workout in your base routine</span><span class="key-item"><span class="key logged" aria-hidden="true">✓</span>Logged this week</span></p>
-    </section>
+    <p class="week-strip-key" id="week-key" hidden><span class="key-item"><span class="key planned"></span>Workout in your base routine</span><span class="key-item"><span class="key logged" aria-hidden="true">✓</span>Logged this week</span></p>
 
     <div class="layout">
       <!-- INPUTS -->
@@ -450,25 +446,10 @@
 
     }
 
-    // Seven status tiles, Mon–Sun: which days the base routine trains (colored)
-    // and which days of this week are already logged (green check). Not clickable.
-    function renderWeekStrip() {
-      $('week-strip').hidden = mode !== 'preview';
-      if (mode !== 'preview') return;
-      $('week-strip-days').innerHTML = DAYS.map((name, index) => {
-        const types = state.plan.filter((s) => s.day === index).map((s) => SESSION_TYPES[s.type]?.name).filter(Boolean);
-        const logged = workoutProfile && historyStore ? Boolean(loggedDay(index)) : false;
-        const label = types.join(' + ') || 'Rest';
-        return `<li class="strip-day${types.length ? ' planned' : ''}${logged ? ' logged' : ''}"
-          aria-label="${esc(name)}: ${esc(label)}${logged ? ', logged' : ''}">
-          <span class="strip-name">${esc(name)}</span><span class="strip-type">${esc(label)}</span>
-          ${logged ? '<span class="strip-check" aria-hidden="true">✓</span>' : ''}</li>`;
-      }).join('');
-    }
-
     function renderResult(r) {
       closeInfo(false);
-      renderWeekStrip();
+      // Legend for the planned (colored) and logged (green check) markers; day preview only.
+      $('week-key').hidden = mode !== 'preview';
       const log = mode === 'log';
       const preview = mode === 'preview';
       $('screen-main').className = preview ? '' : 'day-focused' + (log ? ' gym-logging' : '');
