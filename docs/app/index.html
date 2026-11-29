@@ -331,47 +331,44 @@
       </div>
     </div>
 
-    <section class="week-strip" id="week-key" aria-label="Day markers" hidden>
-      <p class="week-strip-key"><span class="key-item"><span class="key planned"></span>Workout in your base routine</span><span class="key-item"><span class="key logged" aria-hidden="true">✓</span>Logged this week</span></p>
+    <!-- The picked day (today by default) on the gym photo: what it is, Start, and its exercise board.
+         While logging or editing a day it becomes a plain card without the photo. -->
+    <section class="day-hero" id="day-hero">
+      <div class="hero-copy">
+        <button id="day-back" type="button" hidden>Back to your week</button>
+        <p id="day-tag" class="hero-tag"></p>
+        <h2 id="day-title" tabindex="-1"></h2>
+        <p id="day-meta" class="hero-meta"></p>
+        <p id="workout-storage-error" class="error" role="alert" hidden></p>
+        <div class="actions" id="day-actions">
+          <button id="mode-log" type="button" class="primary">Start workout</button>
+          <button id="mode-modify" type="button">Edit this day</button>
+        </div>
+      </div>
+      <div id="week"><p class="empty">Your saved workouts will appear here.</p></div>
+      <button id="day-done" type="button" class="primary" hidden>Done</button>
     </section>
 
-    <div class="layout">
-      <!-- INPUTS -->
-      <div>
-        <div class="card">
-          <h2>Base workout</h2>
-          <div id="plan"></div>
-          <button id="edit-week" type="button">Edit Base Workout</button>
-        </div>
+    <div id="changes-card" class="card">
+      <h2>What changed &amp; why</h2>
+      <div id="changes"><p class="empty">Changes will appear here.</p></div>
+    </div>
 
-<p class="hint">Your base workout is your usual week. Saving a new one changes this week and every week after it. Days whose session didn't change keep their exercise swaps.</p>
+    <div class="layout below-hero">
+      <div class="card" id="day-navigation">
+        <div class="section-head"><h2>Your week</h2><p class="cta-label">Pick a day to see or log it</p></div>
+        <p id="week-context" class="hint"></p>
+        <div id="workout-day" class="day-picker" role="group" aria-label="Choose a workout day"></div>
+        <p class="week-strip-key" id="week-key"><span class="key-item"><span class="key planned"></span>Workout scheduled</span><span class="key-item"><span class="key logged" aria-hidden="true">✓</span>Logged this week</span></p>
       </div>
-
-      <!-- OUTPUT -->
-      <div>
-        <div class="card">
-          <div id="day-navigation">
-            <div class="section-head"><h2>Your week</h2><p class="cta-label">Tap today's date to start your workout</p></div>
-            <p id="week-context" class="hint"></p>
-            <div id="workout-day" class="day-picker" role="group" aria-label="Choose a workout day"></div>
-          </div>
-          <button id="day-back" type="button" hidden>Back to day preview</button>
-          <h2 id="day-title" tabindex="-1"></h2>
-          <p id="workout-storage-error" class="error" role="alert" hidden></p>
-          <div class="actions" id="day-actions">
-            <button id="mode-log" type="button" class="primary">Start workout</button>
-            <button id="mode-modify" type="button">Edit this day</button>
-          </div>
-          <div id="week"><p class="empty">Your saved workouts will appear here.</p></div>
-          <button id="day-done" type="button" class="primary" hidden>Done</button>
-        </div>
-        <div id="changes-card" class="card">
-          <h2>What changed &amp; why</h2>
-          <div id="changes"><p class="empty">Changes will appear here.</p></div>
-        </div>
+      <div class="card">
+        <h2>Base workout</h2>
+        <div id="plan"></div>
+        <button id="edit-week" type="button">Edit base workout</button>
+        <p class="hint" style="margin:12px 0 0">Your usual week. Editing it changes this week and every week after.</p>
       </div>
     </div>
-    </section>
+  </section>
 
     <p class="footer">Prototype · fixed rules only (no AI). Exercise descriptions and pictures load from wger.de when you're online. Not medical or injury advice.</p>
   </div>
@@ -411,6 +408,7 @@
     let workoutProfile = null;
     let workoutRecord = null;
     let selectedDay = WW.calendar().day;
+    let todayIndex = selectedDay; // today's place in the shown week (0 = Monday)
     // Logged results (history.js). drafts: numbers typed but not saved yet, by date, mirrored to storage.
     let historyStore = null;
     let drafts = {};
@@ -439,22 +437,13 @@
       });
 
     function renderInputs() {
-      // Read-only: the base week is set on its own screen ("Edit base week").
-      // All seven days of the current real week, Mon–Sun, with their dates. Days in the base
-      // routine are colored and days already logged get a green check (see the legend above).
-      // Only shows the week: any day can still be picked, edited and logged below.
-      const hasWeek = Boolean(workoutRecord && workoutProfile && historyStore);
-      $('plan').innerHTML = '<ol class="base-week">' + DAYS.map((name, index) => {
-        const types = state.plan.filter((s) => s.day === index).map((s) => SESSION_TYPES[s.type]?.name).filter(Boolean);
-        const logged = hasWeek && Boolean(loggedDay(index));
-        const date = hasWeek ? new Date(dayDate(index) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
-        const label = types.join(' + ') || 'Rest';
-        return `<li class="base-day${types.length ? ' planned' : ''}${logged ? ' logged' : ''}"
-          aria-label="${esc(name)}${date ? ` ${esc(date)}` : ''}: ${esc(label)}${logged ? ', logged' : ''}">
-          <span class="base-day-name">${esc(name)}</span><span class="base-day-date">${esc(date)}</span>
-          <span class="base-day-type">${esc(label)}</span>
-          <span class="base-day-check" aria-hidden="true">${logged ? '✓' : ''}</span></li>`;
-      }).join('') + '</ol>';
+      // Read-only: the base week is set on its own screen ("Edit base workout").
+      // The dated week, with scheduled and logged days, is the Your week picker.
+      const sessions = [...state.plan].sort((a, b) => a.day - b.day);
+      $('plan').innerHTML = sessions.length
+        ? '<ul class="base-list">' + sessions.map((s) =>
+          `<li><span class="base-list-day">${esc(DAYS[s.day])}</span>${esc(SESSION_TYPES[s.type]?.name || '')}</li>`).join('') + '</ul>'
+        : '<p class="empty">No sessions yet.</p>';
 
 
     }
@@ -482,24 +471,28 @@
       const saved = loggedDay(selectedDay);
       const hasWorkout = day.sessions.length > 0;
       const session = day.sessions.map((entry) => entry.label).join(' + ') || 'Rest day';
-      $('day-title').textContent = mode === 'modify' ? 'Edit ' + dateLabel(selectedDay) :
-        dateLabel(selectedDay) + ' · ' + session;
+      const exerciseCount = day.sessions.reduce((n, entry) => n + entry.exercises.length, 0);
+      $('day-tag').textContent = (selectedDay === todayIndex ? 'Today · ' : '') + dateLabel(selectedDay);
+      $('day-title').textContent = mode === 'modify' ? 'Edit ' + session : session;
+      $('day-meta').textContent = !preview ? '' : saved ? 'Logged ✓'
+        : hasWorkout ? exerciseCount + (exerciseCount === 1 ? ' exercise' : ' exercises') : 'Nothing scheduled. Pick another day below.';
+      $('day-hero').className = 'day-hero' + (preview ? ' on-photo' : '') + (preview && exerciseCount > 0 ? ' has-board' : '');
       $('mode-log').textContent = saved ? 'View saved workout' : 'Start workout';
       $('mode-log').hidden = !hasWorkout && !saved;
       $('mode-modify').hidden = !hasWorkout || Boolean(saved);
       $('day-actions').hidden = !preview || (!hasWorkout && !saved);
       $('workout-day').innerHTML = r.week.map((entry, index) => {
         const logged = loggedDay(index);
-        const status = logged ? 'Logged' : entry.sessions.map((item) => item.label).join(' + ') || 'Rest';
+        const status = logged ? '✓ Logged' : entry.sessions.map((item) => item.label).join(' + ') || 'Rest';
         const number = Number(dayDate(index).slice(-2));
         return `<button type="button" data-pick-day="${index}" aria-pressed="${index === selectedDay}"${entry.sessions.length ? ' class="scheduled"' : ''}>
           <span>${esc(entry.day)} ${number}</span><small>${esc(status)}</small></button>`;
       }).join('');
       if (preview) {
         const exercises = day.sessions.flatMap((entry) => entry.exercises);
-        $('week').innerHTML = exercises.length ? `<ol class="gym-preview day-exercises">${exercises.map((exercise) =>
-          `<li><strong>${esc(exercise.name)}</strong><span>${esc(exercise.sets)} sets</span></li>`).join('')}</ol>` +
-          (saved ? '<p class="hint">This workout is logged.</p>' : '') : '<p class="hint">No workout scheduled for this day.</p>';
+        const boardName = selectedDay === todayIndex ? "Today's board" : `${dateLabel(selectedDay).split(',')[0]}'s board`;
+        $('week').innerHTML = exercises.length ? `<div class="board"><h3 class="board-h">${esc(boardName)}</h3><ol class="board-list day-exercises">${exercises.map((exercise) =>
+          `<li><span>${esc(exercise.name)}</span><span class="board-sets">${esc(exercise.sets)} sets</span></li>`).join('')}</ol></div>` : '';
         return;
       }
       $('week').innerHTML = '<div class="week">' + r.week.map((w, dayIndex) => {
@@ -598,6 +591,7 @@
       const today = WW.calendar();
       if (!workoutRecord || workoutRecord.week !== today.week) mode = 'preview';
       selectedDay = today.day;
+      todayIndex = today.day;
       workoutRecord = workoutStore.load(workoutProfile, today.week);
       const fresh = adjustWeek({ basePlan: state.plan, daysAvailable: state.plan.length, activities: [], equipment: 'full', preserveDays: true });
       if (!workoutRecord) {

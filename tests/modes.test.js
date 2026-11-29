@@ -78,24 +78,32 @@ test('only the marker legend remains above the planner, shown on the day preview
   assert.equal(page.el('week-key').hidden, false);
 });
 
-test('Base workout card shows all seven days of the current week with dates, colors workout days and checks logged ones', () => {
+test('Base workout card lists the routine days; the picked day sits on the photo with its board', () => {
   const page = loadPlanner();
-  const rows = () => page.el('plan').innerHTML.split('<li').slice(1);
-  assert.equal(rows().length, 7);
-  // Fixed test week starts Mon Nov 9; base plan is Upper Mon, Lower Wed, Full Body Fri.
-  assert.deepEqual(rows().map((r) => (r.match(/base-day-date">([^<]*)</) || [])[1]),
-    ['Nov 9', 'Nov 10', 'Nov 11', 'Nov 12', 'Nov 13', 'Nov 14', 'Nov 15']);
-  assert.deepEqual(rows().map((r) => /class="base-day planned/.test(r)), [true, false, true, false, true, false, false]);
-  assert.match(rows()[1], /Rest/);
-  assert.doesNotMatch(page.el('plan').innerHTML, /<button/); // shows the week only; days are picked below
+  const items = page.el('plan').innerHTML.split('<li').slice(1);
+  // Base plan: Upper Mon, Lower Wed, Full Body Fri.
+  assert.deepEqual(items.map((i) => (i.match(/base-list-day">([^<]*)</) || [])[1]), ['Mon', 'Wed', 'Fri']);
+  assert.match(items[1], /Lower/);
+  assert.doesNotMatch(page.el('plan').innerHTML, /<button/);
 
+  // The fixed test day is Friday: the photo panel shows it as today, with its board and a count.
+  assert.match(page.el('day-tag').textContent, /^Today · Friday/);
+  assert.equal(page.el('day-title').textContent, 'Full Body');
+  assert.match(page.el('day-meta').textContent, /^\d+ exercises$/);
+  assert.match(page.el('day-hero').className, /on-photo has-board/);
+  assert.match(page.week(), /Today's board/);
+
+  // Another day: no "Today", the board is named after it. Logging drops the photo.
+  page.pickDay(0);
+  assert.match(page.el('day-tag').textContent, /^Monday/);
+  assert.match(page.week(), /Monday's board/);
   page.pickDay(4);
   page.click('mode-log');
+  assert.equal(page.el('day-hero').className, 'day-hero');
   page.type(fridayExercises(page)[0].id, 'reps', '8');
   page.save(4);
-  assert.match(rows()[4], /class="base-day planned logged"/);
-  assert.match(rows()[4], /✓/);
-  assert.equal(rows().filter((r) => / logged"/.test(r)).length, 1);
+  page.click('day-back');
+  assert.equal(page.el('day-meta').textContent, 'Logged ✓');
 });
 
 test('Your week day buttons: scheduled workout days are marked, and the picked day is the pressed one', () => {
@@ -188,7 +196,8 @@ test('the planner opens on a date preview with separate start and edit actions',
   assert.equal(page.el('day-actions').hidden, false);
   page.pickDay(1);
   assert.equal(page.el('day-actions').hidden, true);
-  assert.match(page.week(), /No workout scheduled/);
+  assert.match(page.el('day-meta').textContent, /Nothing scheduled/);
+  assert.equal(page.week(), ''); // no board on a rest day
 });
 
 test('log view excludes editing and returning to the same day keeps the draft', () => {
@@ -205,7 +214,7 @@ test('log view excludes editing and returning to the same day keeps the draft', 
   page.type(exercise.id, 'reps', '8');
   page.documentListeners.visibilitychange();
   page.click('day-back');
-  assert.match(page.el('day-title').textContent, /Friday/);
+  assert.match(page.el('day-tag').textContent, /Friday/);
   page.click('mode-modify');
   assert.doesNotMatch(page.week(), /data-log-field/);
   assert.match(page.week(), /data-swap-day="4"/);
