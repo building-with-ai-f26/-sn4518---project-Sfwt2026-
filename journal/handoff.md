@@ -1,6 +1,12 @@
 # Agent handoff log
 
-## 2026-11-28 — Claude Code: PR 2 checked and opened as #15 (start here)
+## 2026-11-28 — Claude Code: accounts logged and merged (start here)
+
+- At the user's request: logged the Supabase work in the build log (`docs/index.html`, "November 28, 2026 · Real accounts with Supabase"). Updated PRD section 4 (Architecture and Database now describe accounts and Supabase) and AGENTS.md (tech stack, and Run locally now uses `http://127.0.0.1:8765/app/`).
+- Merging PR #14, then PR #15 (retargeted to `main`), puts sign-in on the live app.
+- **Still open (PR 3):** the user creates test account B (flexweek-test-b@example.com) and checks that A and B can't see each other's data; SECURITY.md (Supabase, RLS, token in localStorage on the shared origin, CDN dependency, a save lost if the tab closes mid-send); a check of the live app on a phone. The PRD Security paragraph still describes the pre-account setup and gets updated with SECURITY.md.
+
+## 2026-11-28 — Claude Code: PR 2 checked and opened as #15
 
 - Branch `supabase-accounts-pr2` (from PR 1, pushed). Commits: `dc573c7` account.js plus 16 tests; `0120c70` index.html wiring plus 10 page tests (`tests/signin.test.js`). 160 tests pass.
 - **What changed:** supabase-js 2.119.2 is loaded from jsDelivr with an SRI hash. New sign-in screen (Sign in / Create account) and a loading/error screen with Try again. The app uses the account's cloud store instead of localStorage (the onboarding script's `startApp`). The old "Who's training?" picker is now only the one-time import ("Bring your data into this account?" / "Start fresh instead"). Sign out replaces Switch person and waits for unsaved changes. Waiting changes are flushed on visibilitychange (hidden), pagehide and online. Wording that said "on this device" now says the account.
