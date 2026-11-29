@@ -1,5 +1,12 @@
 # Agent handoff log
 
+## 2026-11-29 — Claude Code: PR 3, security docs and the A vs B check (start here)
+
+- Branch `supabase-accounts-pr3`. SECURITY.md has a new "Accounts (Supabase)" section (keys, RLS policies, sign-in, pinned CDN with SRI, the A vs B result, accepted risks: token on the shared origin, CDN outage, last change lost if the tab closes mid-send, test accounts in the real project). The old "What is left" bullets now point to it. The PRD Security paragraph and the build log (an update line in the Nov 28 entry) are updated. No app code changed; 160 tests pass.
+- **User checked (passed):** on the live site in incognito, created test account B (`flexweek-test-b@example.com`): it started empty; then A still had only its own data. The user keeps both passwords.
+- The local server on port 8765 was stopped twice for low memory. The live site works for manual checks (same code, same Supabase project).
+- **User checked (passed):** signed in as A on a phone on the live site; the data was there. "Confirm email" is still off; turn it on before real users.
+
 ## 2026-11-28 — Claude Code: accounts logged and merged (start here)
 
 - At the user's request: logged the Supabase work in the build log (`docs/index.html`, "November 28, 2026 · Real accounts with Supabase"). Updated PRD section 4 (Architecture and Database now describe accounts and Supabase) and AGENTS.md (tech stack, and Run locally now uses `http://127.0.0.1:8765/app/`).

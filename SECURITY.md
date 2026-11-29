@@ -2,7 +2,25 @@
 
 ## My kind of app
 
-**No AI and no database** (Build 3, beginner lane). FlexWeek is a static HTML, CSS and JavaScript app served by GitHub Pages at https://building-with-ai-f26.github.io/-sn4518---project-Sfwt2026-/app/. Profiles, base weeks, workouts and history are stored in the browser's localStorage on each device. There is no server, shared database, sign-in, file storage or AI endpoint, so database row-level security, backups, expiring file links, rate limits and AI spending caps don't apply to this build. Per the assignment, the secret-key search is the access-control test.
+**Database with sign-in, no AI** (since November 28, 2026). FlexWeek is still a static app on GitHub Pages, but people now sign in with email and password through Supabase Auth, and their data is saved in a Supabase table. The section "Accounts (Supabase)" below covers this setup. The sections after it are the Build 3 audit, from before accounts.
+
+## Accounts (Supabase)
+
+**How it works.** The browser talks to Supabase directly with supabase-js. There is no server of my own.
+- **Keys:** the code carries only the project URL and the publishable key (`docs/app/supabase-config.js`), which are public by design. The secret key is never used, never stored in the repo, and agents are told never to ask for it. `tests/supabase-config.test.js` fails if `sb_secret_` or `service_role` ever appears in `docs/`.
+- **Table:** one table, `user_data` (`supabase/schema.sql`), one row per saved item (`user_id`, `key`, `value`).
+- **Row Level Security:** on, with one policy each for read, insert, update and delete, all limited to `user_id = auth.uid()`. Signed-out visitors (`anon`) have no access at all. A signed-in person can reach only their own rows, even if they call the API by hand with their own token. Deleting an account deletes its rows (`on delete cascade`).
+- **Sign-in:** email and password, minimum 6 characters (Supabase's default). "Confirm email" is off, so anyone can create an account with any address. That's acceptable for a class project with no sensitive data; turn it on before real users.
+- **Error messages:** Supabase errors are mapped to plain messages; the raw server text is never shown.
+- **Library:** supabase-js 2.119.2 is loaded from jsDelivr, pinned to that version, with a Subresource Integrity hash. A changed file would be blocked by the browser instead of running.
+
+**Isolation check (account A vs account B).** Done by hand on November 29, 2026, on the live site in an incognito window (no saved browser data). I created test account B: it started at an empty profile form, with none of account A's profile, week or logged sets. I filled in a profile for B and signed out, then signed in as A: A's profile and logged set were still there, and nothing from B appeared. This check is the proof against the real database; the automated tests use a fake Supabase.
+
+**Known risks, accepted for now.**
+- **Sign-in token on the shared origin.** supabase-js keeps the session token in localStorage, which every site on `building-with-ai-f26.github.io` shares. A script on another class site could read it and act as that user until the token expires: read and change their FlexWeek data, and only theirs, because Row Level Security still applies. The password itself is never stored. **Plan:** in Build 5, move FlexWeek to its own address so no other site shares its storage.
+- **The CDN is a dependency.** If jsDelivr is down or blocked, the app can't load supabase-js and nobody can sign in. The integrity hash protects against tampering, not outages.
+- **A last change can be lost.** Changes are sent to Supabase in the background, and again when the tab is hidden, closed or comes back online. If the tab closes in the middle of a send, or the device is offline when it closes, the last change may not arrive. Sign out waits for every change to be sent and refuses to sign out if it can't.
+- **Test accounts in the real project.** The two test accounts live in the same Supabase project as real users. They hold only test data and can be deleted from the dashboard. FlexWeek is a static HTML, CSS and JavaScript app served by GitHub Pages at https://building-with-ai-f26.github.io/-sn4518---project-Sfwt2026-/app/. Profiles, base weeks, workouts and history are stored in the browser's localStorage on each device. There is no server, shared database, sign-in, file storage or AI endpoint, so database row-level security, backups, expiring file links, rate limits and AI spending caps don't apply to this build. Per the assignment, the secret-key search is the access-control test.
 
 ## What I checked
 
@@ -29,8 +47,7 @@
 
 ## What is left
 
-- **Shared origin:** the data is workout data on the user's own device with no passwords or payment details, so I'm accepting this for now. The real fix is a separate domain (or a personal `username.github.io` site), or accounts with a real database in Build 5.
-- **People sharing a device:** anyone using the same browser can open its FlexWeek profiles. That's expected for a no-sign-in app; accounts in Build 5 would address it.
-- **Sign-in token on the shared origin (accounts, in progress):** FlexWeek is adding Supabase accounts. Supabase keeps the signed-in user's session token in localStorage, and that storage is shared by every site on `building-with-ai-f26.github.io`. A script on another class site could read the token and act as that user until it expires: it could read and change their FlexWeek data, but only theirs, because Row Level Security still limits every request to the token's own rows. No passwords or payment details are exposed, so I'm accepting this for now. **Plan:** in Build 5, move FlexWeek to its own address (a personal `username.github.io` site or a custom domain) so no other site shares its storage.
+- **Shared origin:** still open; with accounts it now affects the sign-in token too. See "Known risks" under Accounts above.
+- **People sharing a device:** fixed by accounts. Each person signs in and sees only their own data. Profiles saved in the browser before accounts are still there and can be imported into a new account once.
 - **No Content Security Policy:** the app uses inline scripts and PostHog's loader, so a strict CSP would need restructuring. Escaping covers the injection risk found above.
 - **Classmate phone walkthrough:** scheduled for the pod session on Nov 24. Results will be recorded in the Build 3 log.
