@@ -193,23 +193,54 @@
   <div class="wrap">
     <h1>FlexWeek</h1>
 
-    <p id="storage-notice" class="notice" hidden>This browser won't let FlexWeek save on this device, so your profile lasts only until you close the page.</p>
+    <p id="storage-notice" class="notice" hidden>This browser won't keep you signed in, so you'll need to sign in again next time. Your data is still saved to your account.</p>
 
-    <!-- SCREEN: who's training? (shown when this device has profiles but none is selected) -->
+    <!-- SCREEN: sign in (shown when nobody is signed in) -->
+    <section id="screen-signin" class="card narrow" hidden>
+      <h2>Sign in</h2>
+      <p class="hint" style="margin:0 0 16px">Your profile and workouts are saved to your FlexWeek account, so you can open them on any device.</p>
+      <form id="signin-form" novalidate>
+        <div class="field">
+          <label class="label" for="si-email">Email</label>
+          <input id="si-email" name="email" type="email" autocomplete="email" autocapitalize="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label class="label" for="si-password">Password <span class="optional">(at least 6 characters)</span></label>
+          <input id="si-password" name="password" type="password" autocomplete="current-password" />
+        </div>
+        <p id="signin-error" class="field-error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="signin-submit" class="primary" type="submit">Sign in</button>
+          <button id="signup-submit" type="button">Create account</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- SCREEN: loading the account's data, or why it couldn't load -->
+    <section id="screen-status" class="card narrow" hidden>
+      <p id="status-text" role="status">Loading your data…</p>
+      <div class="actions">
+        <button id="status-retry" class="primary" type="button" hidden>Try again</button>
+        <button id="status-signout" type="button" hidden>Sign out</button>
+      </div>
+    </section>
+
+    <!-- SCREEN: one-time import (a new, empty account on a device that has profiles saved from before accounts) -->
     <section id="screen-picker" class="card narrow" hidden>
-      <h2>Who's training?</h2>
+      <h2>Bring your data into this account?</h2>
+      <p class="hint" style="margin:0 0 12px">This device has FlexWeek data saved from before accounts. Pick the profile that is yours to copy its base workout and history into your account. Nothing on this device is deleted.</p>
       <div id="picker-list" class="picker"></div>
-      <button id="picker-new" type="button">+ New profile</button>
+      <button id="picker-new" type="button">Start fresh instead</button>
     </section>
 
     <!-- SCREEN: profile (first screen for a new user; also used to edit) -->
     <section id="screen-profile" class="profile-layout form-only" hidden>
       <div class="card" id="profile-details">
       <h2 id="profile-title">About you</h2>
-      <p class="hint" style="margin:0 0 16px">Saved on this device only. No account, nothing sent anywhere.</p>
+      <p class="hint" style="margin:0 0 16px">Saved to your FlexWeek account.</p>
       <form id="profile-form" novalidate>
         <div class="field" data-field="nickname">
-          <label class="label" for="pf-nickname">Name <span class="optional">(optional, helps if others use this device)</span></label>
+          <label class="label" for="pf-nickname">Name <span class="optional">(optional)</span></label>
           <input id="pf-nickname" name="nickname" type="text" maxlength="40" autocomplete="off" />
         </div>
 
@@ -258,7 +289,7 @@
       </div>
       <aside id="profile-history" class="card" aria-labelledby="history-title" hidden style="margin-top:0">
         <h2 id="history-title">Workout History</h2>
-        <p class="hint" style="margin:0 0 12px">Saved workouts for this profile, newest first. Stored on this device only.</p>
+        <p class="hint" style="margin:0 0 12px">Saved workouts, newest first.</p>
         <div id="history-list" class="history-list" tabindex="0" role="region" aria-label="Saved workout dates and types"></div>
         <div class="actions" id="history-actions" hidden><button id="history-back" type="button">Back to Your week</button></div>
       </aside>
@@ -292,7 +323,7 @@
       <div class="actions" style="margin:0">
         <button id="edit-profile" type="button">Edit profile</button>
         <button id="view-history" type="button">Workout History</button>
-        <button id="switch-profile" type="button">Switch person</button>
+        <button id="sign-out" type="button">Sign out</button>
       </div>
     </div>
 
@@ -603,7 +634,7 @@
       currentResult = workoutRecord.result;
       resultEquipment = workoutRecord.equipment;
       saveWorkout();
-      $('week-context').textContent = 'Week of ' + today.week + ' · Saved on this device for this person.';
+      $('week-context').textContent = 'Week of ' + today.week + ' · Saved to your account.';
       renderResult(currentResult);
     }
 
@@ -669,7 +700,7 @@
       const workoutTypes = currentResult.week[dayIndex].sessions.map((s) => s.type);
       try { saved = historyStore.saveDay(workoutProfile, date, { week: workoutRecord.week, day: dayIndex, workoutTypes, exercises }); } catch (_) { saved = false; }
       if (!saved) {
-        logError = "This day couldn't be saved on this device. Your numbers are still in the boxes.";
+        logError = "This day couldn't be saved. Your numbers are still in the boxes.";
         renderResult(currentResult);
         return;
       }
@@ -902,10 +933,17 @@
     renderInputs();
   </script>
 
+  <!-- supabase-js, pinned to one version. The integrity hash makes the browser refuse any other file. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"
+          integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ"
+          crossorigin="anonymous"></script>
+  <script src="supabase-config.js"></script>
+  <script src="cloudstore.js"></script>
+  <script src="account.js"></script>
   <script src="profile.js"></script>
   <script src="baseweek.js"></script>
   <script>
-    // ---- Onboarding: step 1 profile, step 2 base week (both saved on this device only) ----
+    // ---- Sign in, then onboarding: step 1 profile, step 2 base week (saved to the signed-in user's account) ----
     (function () {
       const { GOALS, bmi, validateProfile, createStore } = window.FlexWeekProfile;
       const BW = window.FlexWeekBaseWeek;
@@ -913,19 +951,11 @@
       const form = $('profile-form');
       const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-      // localStorage can be blocked (private mode, strict settings). Fall back to memory so the app still works.
-      let storage;
-      try {
-        storage = window.localStorage;
-        storage.setItem('flexweek:test', '1');
-        storage.removeItem('flexweek:test');
-      } catch (e) {
-        const mem = {};
-        storage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
-        $('storage-notice').hidden = false;
-      }
-      const store = createStore(storage);
-      const weekStore = BW.createWeekStore(storage);
+      // Set by startApp() once the signed-in user's data has loaded. `storage` is their
+      // cloud store (cloudstore.js): same getItem/setItem/removeItem as localStorage.
+      let storage = null;
+      let store = null;
+      let weekStore = null;
 
       let editingId = null; // null = creating a new profile
 
@@ -934,7 +964,7 @@
 
       function show(screen) {
         if ($('history-dialog').open) $('history-dialog').close();
-        ['picker', 'profile', 'week', 'main'].forEach((s) => { $('screen-' + s).hidden = s !== screen; });
+        ['signin', 'status', 'picker', 'profile', 'week', 'main'].forEach((s) => { $('screen-' + s).hidden = s !== screen; });
       }
 
       // Form fields as a plain object. `goal` is missing when no radio is checked; validateProfile reports it.
@@ -1117,12 +1147,6 @@
         show('main');
       }
 
-      function openPicker() {
-        store.setCurrentId(null);
-        $('picker-list').innerHTML = store.listProfiles().map((p) =>
-          `<button type="button" data-pick="${esc(p.id)}">${esc(p.nickname)}</button>`).join('');
-        show('picker');
-      }
 
       form.addEventListener('change', (e) => {
         if (e.target.name === 'units') setUnits(e.target.value);
@@ -1143,7 +1167,7 @@
       });
       $('profile-cancel').addEventListener('click', () => {
         if (editingId) openMain(editingId);
-        else openPicker();
+        else begin();
       });
       $('edit-profile').addEventListener('click', () => openProfile(store.getCurrentId()));
       $('view-history').addEventListener('click', () => {
@@ -1154,18 +1178,141 @@
         show('main');
         $('view-history').focus();
       });
-      $('switch-profile').addEventListener('click', openPicker);
-      $('picker-new').addEventListener('click', () => openProfile(null));
+
+      // Start: the account's profile → planner; a new account → profile form.
+      function begin() {
+        const current = store.getCurrentId();
+        const first = store.listProfiles()[0];
+        if (current && store.loadProfile(current)) openMain(current);
+        else if (first) openMain(first.id);
+        else openProfile(null);
+      }
+
+      // ---- Accounts (account.js, cloudstore.js) ----
+      const Account = window.FlexWeekAccount;
+      const CloudStore = window.FlexWeekCloudStore;
+
+      // This browser's own storage: used only for the one-time import, and by supabase-js to stay signed in.
+      let deviceStorage = null;
+      try {
+        deviceStorage = window.localStorage;
+        deviceStorage.setItem('flexweek:test', '1');
+        deviceStorage.removeItem('flexweek:test');
+      } catch (e) {
+        deviceStorage = null;
+        $('storage-notice').hidden = false;
+      }
+
+      function showStatus(text, { retry = false, signOut = false } = {}) {
+        $('status-text').textContent = text;
+        $('status-retry').hidden = !retry;
+        $('status-signout').hidden = !signOut;
+        show('status');
+      }
+
+      function showSaveError(text) {
+        $('workout-storage-error').textContent = text;
+        $('workout-storage-error').hidden = false;
+      }
+      const reportSaveError = () => showSaveError("Your latest changes haven't reached your account yet. Keep this page open; FlexWeek will try again.");
+
+      let account = null;
+      try {
+        account = Account.createAccount({ supabase: window.supabase, config: window.FlexWeekSupabaseConfig, cloudStore: CloudStore });
+      } catch (e) {
+        showStatus("FlexWeek couldn't load its sign-in. Check your internet connection, then reload the page.");
+        return;
+      }
+
+      // Runs once the signed-in user's data is loaded.
+      function startApp(cloud) {
+        storage = cloud;
+        store = createStore(cloud);
+        weekStore = BW.createWeekStore(cloud);
+        const local = deviceStorage ? Account.deviceProfiles(deviceStorage) : [];
+        if (Account.isEmptyAccount(cloud) && local.length) {
+          $('picker-list').innerHTML = local.map((p) =>
+            `<button type="button" data-pick="${esc(p.id)}">${esc(p.nickname)}</button>`).join('');
+          show('picker');
+          return;
+        }
+        begin();
+      }
+
+      async function boot() {
+        showStatus('Loading…');
+        let user;
+        try {
+          user = await account.currentUser();
+        } catch (e) {
+          showStatus("Couldn't reach the server. Check your internet connection and try again.", { retry: true });
+          return;
+        }
+        if (!user) {
+          show('signin');
+          $('si-email').focus();
+          return;
+        }
+        showStatus('Loading your data…');
+        let cloud;
+        try {
+          cloud = await account.openStore(user, reportSaveError);
+        } catch (e) {
+          showStatus("Couldn't load your data. Check your internet connection and try again.", { retry: true, signOut: true });
+          return;
+        }
+        startApp(cloud);
+      }
+
+      // Sign in / Create account. Messages come from account.js, never raw server text.
+      async function submitSignIn(create) {
+        const buttons = [$('signin-submit'), $('signup-submit')];
+        buttons.forEach((b) => { b.disabled = true; });
+        $('signin-error').hidden = true;
+        const email = $('si-email').value;
+        const password = $('si-password').value;
+        const r = create ? await account.signUp(email, password) : await account.signIn(email, password);
+        buttons.forEach((b) => { b.disabled = false; });
+        if (r.error) {
+          $('signin-error').textContent = r.error;
+          $('signin-error').hidden = false;
+          return;
+        }
+        $('si-password').value = '';
+        boot();
+      }
+      $('signin-form').addEventListener('submit', (e) => { e.preventDefault(); submitSignIn(false); });
+      $('signup-submit').addEventListener('click', () => submitSignIn(true));
+
+      // Send waiting changes first, so nothing typed is lost; then sign out and start over.
+      async function signOut() {
+        if (storage && !(await storage.flush())) {
+          showSaveError("Some changes haven't reached your account yet. Check your internet connection, then sign out again.");
+          return;
+        }
+        await account.signOut();
+        window.location.reload();
+      }
+      $('sign-out').addEventListener('click', signOut);
+      $('status-signout').addEventListener('click', () => account.signOut().then(() => window.location.reload()));
+      $('status-retry').addEventListener('click', boot);
+
+      // One-time import: copy the chosen device profile into this empty account.
       $('picker-list').addEventListener('click', (e) => {
         const b = e.target.closest('[data-pick]');
-        if (b) openMain(b.dataset.pick);
+        if (!b) return;
+        CloudStore.importProfile(storage, deviceStorage, b.dataset.pick);
+        storage.flush();
+        begin();
       });
+      $('picker-new').addEventListener('click', () => begin());
 
-      // Start: last used profile → planner; other profiles → picker; none → profile form.
-      const current = store.getCurrentId();
-      if (current) openMain(current);
-      else if (store.listProfiles().length) openPicker();
-      else openProfile(null);
+      // Send waiting changes when the tab is hidden or closed, and when the connection comes back.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && storage) storage.flush(); });
+      window.addEventListener('pagehide', () => { if (storage) storage.flush(); });
+      window.addEventListener('online', () => { if (storage) storage.flush(); });
+
+      boot();
     })();
   </script>
 </body>
