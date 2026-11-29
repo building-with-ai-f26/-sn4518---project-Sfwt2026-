@@ -78,6 +78,26 @@ test('only the marker legend remains above the planner, shown on the day preview
   assert.equal(page.el('week-key').hidden, false);
 });
 
+test('Base workout card shows all seven days of the current week with dates, colors workout days and checks logged ones', () => {
+  const page = loadPlanner();
+  const rows = () => page.el('plan').innerHTML.split('<li').slice(1);
+  assert.equal(rows().length, 7);
+  // Fixed test week starts Mon Nov 9; base plan is Upper Mon, Lower Wed, Full Body Fri.
+  assert.deepEqual(rows().map((r) => (r.match(/base-day-date">([^<]*)</) || [])[1]),
+    ['Nov 9', 'Nov 10', 'Nov 11', 'Nov 12', 'Nov 13', 'Nov 14', 'Nov 15']);
+  assert.deepEqual(rows().map((r) => /class="base-day planned/.test(r)), [true, false, true, false, true, false, false]);
+  assert.match(rows()[1], /Rest/);
+  assert.doesNotMatch(page.el('plan').innerHTML, /<button/); // shows the week only; days are picked below
+
+  page.pickDay(4);
+  page.click('mode-log');
+  page.type(fridayExercises(page)[0].id, 'reps', '8');
+  page.save(4);
+  assert.match(rows()[4], /class="base-day planned logged"/);
+  assert.match(rows()[4], /✓/);
+  assert.equal(rows().filter((r) => / logged"/.test(r)).length, 1);
+});
+
 test('whole-day type replacement uses defaults, clears edits and drafts, survives reload and expires with the week', () => {
   const page = loadPlanner();
   const original = JSON.parse(page.result());

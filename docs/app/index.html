@@ -440,16 +440,28 @@
 
     function renderInputs() {
       // Read-only: the base week is set on its own screen ("Edit base week").
-      $('plan').innerHTML = state.plan.length
-        ? '<div class="week" style="margin-bottom:12px">' + state.plan.map((s) => `
-            <div class="day"><div class="day-name">${DAYS[s.day]}</div><div><span class="chip session">${SESSION_TYPES[s.type].name}</span></div></div>`).join('') + '</div>'
-        : '<p class="empty">No sessions yet.</p>';
+      // All seven days of the current real week, Mon–Sun, with their dates. Days in the base
+      // routine are colored and days already logged get a green check (see the legend above).
+      // Only shows the week: any day can still be picked, edited and logged below.
+      const hasWeek = Boolean(workoutRecord && workoutProfile && historyStore);
+      $('plan').innerHTML = '<ol class="base-week">' + DAYS.map((name, index) => {
+        const types = state.plan.filter((s) => s.day === index).map((s) => SESSION_TYPES[s.type]?.name).filter(Boolean);
+        const logged = hasWeek && Boolean(loggedDay(index));
+        const date = hasWeek ? new Date(dayDate(index) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+        const label = types.join(' + ') || 'Rest';
+        return `<li class="base-day${types.length ? ' planned' : ''}${logged ? ' logged' : ''}"
+          aria-label="${esc(name)}${date ? ` ${esc(date)}` : ''}: ${esc(label)}${logged ? ', logged' : ''}">
+          <span class="base-day-name">${esc(name)}</span><span class="base-day-date">${esc(date)}</span>
+          <span class="base-day-type">${esc(label)}</span>
+          <span class="base-day-check" aria-hidden="true">${logged ? '✓' : ''}</span></li>`;
+      }).join('') + '</ol>';
 
 
     }
 
     function renderResult(r) {
       closeInfo(false);
+      renderInputs(); // keeps the Base workout card's dates and logged checks current
       // Legend for the planned (colored) and logged (green check) markers; day preview only.
       $('week-key').hidden = mode !== 'preview';
       const log = mode === 'log';
