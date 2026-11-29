@@ -2,8 +2,9 @@
  * FlexWeek — accounts: sign in, create an account, sign out, and open the
  * signed-in user's saved data (cloudstore.js).
  *
- * Sign-in is email + password through Supabase Auth. "Confirm email" is off in
- * the Supabase project, so a new account is signed in straight away. Each
+ * Sign-in is email + password through Supabase Auth. "Confirm email" is on in
+ * the Supabase project, so a new account gets no session until its owner
+ * clicks the emailed link; signUp then asks them to confirm and sign in. Each
  * account holds one FlexWeek profile.
  *
  * supabase-js keeps the session (an access token that renews itself) in this
@@ -92,7 +93,7 @@
       try {
         const { data, error } = await client.auth.signUp({ email: String(email).trim(), password });
         if (error) return { error: friendlyError(error) };
-        // With "Confirm email" off, sign-up returns a session. Without one the person can't continue yet.
+        // With "Confirm email" on, sign-up returns no session until the link is clicked, so the person can't continue yet.
         if (!data.session) return { error: 'Check your email to confirm the account, then sign in.' };
         return { user: data.user };
       } catch (err) {
