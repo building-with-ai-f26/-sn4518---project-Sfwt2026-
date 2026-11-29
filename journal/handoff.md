@@ -4,8 +4,9 @@
 
 - Branch `supabase-tooling`. `.mcp.json` connects Claude Code to the Supabase MCP server for this project only (`project_ref=hakuxlpcuwmsekvmrmju`) with `read_only=true`; the two Supabase agent skills are in `.agents/skills/` (`skills-lock.json`). Checked: no write tools are offered (no migrations, deploys or branch changes), and `show transaction_read_only` returns `on`. The connector has no tool for Auth settings either way.
 - **User changed (dashboard):** turned "Confirm email" on. The agent can't read Auth settings, so this rests on the user's word. Both accounts in `auth.users` (test A and B) are confirmed, so neither is locked out. Updated SECURITY.md (Sign-in), the PRD Security paragraph, a build log update line (Nov 28 entry), and the comments in `docs/app/account.js` (no code change; `signUp` already handles a sign-up with no session).
-- **Not tested yet:** a new sign-up with confirmation on. The test accounts use `@example.com`, which gets no mail, so this needs a real inbox. Before testing, check Authentication → URL Configuration → Site URL is the live `/app/` address (the app sends no `emailRedirectTo`). Built-in Supabase email is rate-limited (a few per hour).
-- **Next:** push `supabase-tooling` and open a PR. Then Build 4 (Test & Improve), due Mon Nov 30 at noon; track not chosen.
+- **User checked (passed):** created an account with their real email on the live site, got "Check your email…", clicked the link and signed in. `auth.users` now has 3 accounts, all confirmed. The Site URL works. Built-in Supabase email is rate-limited (a few per hour).
+- **PR #17 merged** (`21612c7`); the Pages deploy succeeded and the live PRD shows the change.
+- **Next:** Build 4 (Test & Improve), due Mon Nov 30 at noon; track not chosen. Small open fix: date and type run together in the history list.
 
 ## 2026-11-29 — Claude Code: PR 3, security docs and the A vs B check
 
