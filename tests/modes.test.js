@@ -98,6 +98,14 @@ test('Base workout card shows all seven days of the current week with dates, col
   assert.equal(rows().filter((r) => / logged"/.test(r)).length, 1);
 });
 
+test('Your week day buttons: scheduled workout days are marked, and the picked day is the pressed one', () => {
+  const page = loadPlanner();
+  const buttons = () => page.el('workout-day').innerHTML.split('<button').slice(1);
+  assert.deepEqual(buttons().map((b) => /class="scheduled"/.test(b)), [true, false, true, false, true, false, false]);
+  page.pickDay(1);
+  assert.deepEqual(buttons().map((b) => /aria-pressed="true"/.test(b)), [false, true, false, false, false, false, false]);
+});
+
 test('whole-day type replacement uses defaults, clears edits and drafts, survives reload and expires with the week', () => {
   const page = loadPlanner();
   const original = JSON.parse(page.result());

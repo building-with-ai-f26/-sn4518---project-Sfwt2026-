@@ -12,6 +12,7 @@
   --warn: #ffd08a;
   --warn-soft: #39291c;
   --done: #6fd58f;
+  --select: #39ff14; /* neon green: only the selected day and its call to action */
 }
 
 body {
@@ -119,7 +120,13 @@ input { caret-color: var(--accent); }
 .day-picker { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin: 12px 0 20px; }
 .day-picker button { min-height: 58px; padding: 6px 3px; font-weight: 700; }
 .day-picker small { display: block; color: var(--muted); font-weight: 500; }
-.day-picker button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+/* Orange fill = a workout is scheduled that day; neon green outline = the day you picked. */
+.day-picker button.scheduled { background: var(--accent-soft); }
+.day-picker button.scheduled small { color: var(--accent); }
+.day-picker button[aria-pressed="true"] { border-color: var(--select); box-shadow: inset 0 0 0 1px var(--select); }
+.section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.section-head h2 { margin-bottom: 0; }
+.cta-label { margin: 0; color: var(--select); font-size: .875rem; font-weight: 700; }
 #day-title { font-size: clamp(1.5rem, 4vw, 2rem); }
 #day-back { margin-bottom: 14px; min-height: 44px; }
 #day-actions button, #day-done { min-height: 48px; }

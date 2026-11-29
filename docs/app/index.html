@@ -351,7 +351,7 @@
       <div>
         <div class="card">
           <div id="day-navigation">
-            <h2>Your week</h2>
+            <div class="section-head"><h2>Your week</h2><p class="cta-label">Tap today's date to start your workout</p></div>
             <p id="week-context" class="hint"></p>
             <div id="workout-day" class="day-picker" role="group" aria-label="Choose a workout day"></div>
           </div>
@@ -492,7 +492,7 @@
         const logged = loggedDay(index);
         const status = logged ? 'Logged' : entry.sessions.map((item) => item.label).join(' + ') || 'Rest';
         const number = Number(dayDate(index).slice(-2));
-        return `<button type="button" data-pick-day="${index}" aria-pressed="${index === selectedDay}">
+        return `<button type="button" data-pick-day="${index}" aria-pressed="${index === selectedDay}"${entry.sessions.length ? ' class="scheduled"' : ''}>
           <span>${esc(entry.day)} ${number}</span><small>${esc(status)}</small></button>`;
       }).join('');
       if (preview) {
