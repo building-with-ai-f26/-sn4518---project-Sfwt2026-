@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { dateOf, readResult, createHistoryStore } = require('../docs/app/history.js');
+const { dateOf, readResult, createHistoryStore, summarizeActivity } = require('../docs/app/history.js');
 
 const memory = () => {
   const data = new Map();
@@ -8,6 +8,25 @@ const memory = () => {
 };
 const bench = { id: 'Barbell_Bench_Press', name: 'Barbell Bench Press' };
 const dbBench = { id: 'Dumbbell_Bench_Press', name: 'Dumbbell Bench Press' };
+
+test('activity charts count types in the last 30 days and saved dates in four Monday weeks', () => {
+  const days = [
+    { date: '2026-10-26', workoutTypes: ['lower'] },
+    { date: '2026-10-27', workoutTypes: ['upper'] },
+    { date: '2026-11-02', workoutTypes: ['upper', 'upper', 'lower'] },
+    { date: '2026-11-08', workoutTypes: ['lower'] },
+    { date: '2026-11-09' },
+    { date: '2026-11-23', workoutTypes: ['upper'] },
+    { date: '2026-11-25', workoutTypes: 'unknown' },
+    { date: '2026-11-26', workoutTypes: ['lower'] },
+  ];
+  const stats = summarizeActivity(days, '2026-11-25', '2026-11-23', ['upper', 'lower', 'full']);
+  assert.deepEqual(stats.counts, { upper: 3, lower: 2, full: 0 });
+  assert.equal(stats.unspecified, 2);
+  assert.deepEqual(stats.weeks.map(({ start, logged }) => [start, logged]), [
+    ['2026-11-02', 2], ['2026-11-09', 1], ['2026-11-16', 0], ['2026-11-23', 2],
+  ]);
+});
 
 test('history list orders dates, isolates profiles and preserves workout types without guessing legacy types', () => {
   const storage = memory();

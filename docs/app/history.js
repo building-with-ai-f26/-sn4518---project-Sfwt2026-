@@ -26,6 +26,28 @@
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 
+  function summarizeActivity(days, today, currentWeek, types) {
+    const firstDay = dateOf(today, -29);
+    const counts = Object.fromEntries(types.map((type) => [type, 0]));
+    const weeks = [-21, -14, -7, 0].map((offset) => ({
+      start: dateOf(currentWeek, offset),
+      end: dateOf(currentWeek, offset + 7),
+      logged: 0,
+    }));
+    let unspecified = 0;
+    for (const day of days) {
+      if (day.date > today) continue;
+      const week = weeks.find(({ start, end }) => day.date >= start && day.date < end);
+      if (week) week.logged += 1;
+      if (day.date < firstDay) continue;
+      const workoutTypes = Array.isArray(day.workoutTypes) ? day.workoutTypes : [];
+      const known = new Set(workoutTypes.filter((type) => Object.hasOwn(counts, type)));
+      if (!known.size) unspecified += 1;
+      for (const type of known) counts[type] += 1;
+    }
+    return { counts, unspecified, weeks };
+  }
+
   // Reads one box. Blank gives `blank`; anything else must be a number inside the field's limits.
   function readBox(typed, field, blank) {
     const raw = typed && typed[field] != null ? String(typed[field]).trim() : '';
@@ -127,7 +149,7 @@
     return { loadDay, listDays, saveDay, lastResult, loadDraft, saveDraft, clearDraft };
   }
 
-  const api = { LIMITS, dateOf, readResult, createHistoryStore };
+  const api = { LIMITS, dateOf, readResult, createHistoryStore, summarizeActivity };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FlexWeekHistory = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -26,3 +26,12 @@ test('every masked selector still exists in the page, so a rename cannot unmask 
     assert.ok(found, `${s} is in REPLAY_MASK but not in the page`);
   }
 });
+
+test('replay blocks the calendar marks that show which days were logged', () => {
+  assert.match(html, /<tbody id="history-list" class="ph-no-capture">/);
+});
+
+test('replay blocks personal workout chart data', () => {
+  assert.match(html, /id="history-type-bars" class="history-bars ph-no-capture"/);
+  assert.match(html, /class="history-trend ph-no-capture"/);
+});

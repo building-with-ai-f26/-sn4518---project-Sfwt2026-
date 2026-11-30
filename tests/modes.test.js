@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 // Runs the planner's inline script against a small fake page, on a fixed Friday.
 // Pass the `data` of an earlier page to reopen the app on the same device.
-function loadPlanner(data = new Map()) {
+function loadPlanner(data = new Map(), clock = new Date(2026, 10, 13, 12)) {
   const html = fs.readFileSync(require.resolve('../docs/app/index.html'), 'utf8');
   // Skip the PostHog analytics snippet; run the planner's own inline script.
   const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
@@ -23,7 +23,6 @@ function loadPlanner(data = new Map()) {
     addEventListener(type, listener) { documentListeners[type] = listener; },
   };
   const WW = require('../docs/app/workoutweek.js');
-  const clock = new Date(2026, 10, 13, 12); // Friday
   const storage = { getItem: (k) => data.get(k) || null, setItem: (k, v) => data.set(k, v), removeItem: (k) => data.delete(k) };
   const context = vm.createContext({ document, storage, window: {
     addEventListener() {},
@@ -62,6 +61,65 @@ const FRIDAY = '2026-11-13'; // day 4 of the fixed week of 2026-11-09
 const fridayExercises = (page) => JSON.parse(page.result()).week[4].sessions[0].exercises;
 const changeType = (page, day, type) => page.el('week').listeners.change({ target: { dataset: { typeDay: String(day) }, value: type } });
 const history = (page) => JSON.parse(page.data.get('flexweek:history:a') || 'null');
+
+test('current-week adjustment adds, drops and changes days, preserves logged days, and expires Monday', () => {
+  const page = loadPlanner();
+  page.click('mode-log');
+  page.type(fridayExercises(page)[0].id, 'reps', '8');
+  page.save(4);
+  const before = JSON.parse(page.result());
+  const savedHistory = history(page);
+  const types = (p) => JSON.parse(p.result()).week.map((d) => d.sessions[0]?.type || '');
+
+  assert.equal(page.run("saveWeekAdjustment('2026-11-09', ['', 'push', 'legs', '', 'pull', '', ''])"), '');
+  assert.deepEqual(types(page), ['', 'push', 'legs', '', 'full', '', '']);
+  assert.deepEqual(JSON.parse(page.result()).week[4], before.week[4]);
+  assert.deepEqual(history(page), savedHistory);
+  assert.match(page.el('plan').innerHTML, /Mon/);
+  assert.doesNotMatch(page.el('plan').innerHTML, /Tue/);
+  assert.deepEqual(types(loadPlanner(page.data)), types(page));
+
+  const monday = loadPlanner(page.data, new Date(2026, 10, 16, 12));
+  assert.deepEqual(types(monday), ['upper', '', 'lower', '', 'full', '', '']);
+  assert.match(monday.run("saveWeekAdjustment('2026-11-09', Array(7).fill(''))"), /new week/);
+  assert.deepEqual(types(monday), ['upper', '', 'lower', '', 'full', '', '']);
+});
+
+test('current-week adjustment keeps exercises on unchanged days and can clear the schedule', () => {
+  const page = loadPlanner();
+  page.click('mode-modify');
+  page.remove(4, 0);
+  const modified = JSON.parse(page.result()).week[4];
+  assert.equal(page.run("saveWeekAdjustment('2026-11-09', ['', '', '', '', 'full', '', ''])"), '');
+  assert.deepEqual(JSON.parse(page.result()).week[4], modified);
+  assert.equal(page.run("saveWeekAdjustment('2026-11-09', Array(7).fill(''))"), '');
+  assert.ok(JSON.parse(loadPlanner(page.data).result()).week.every((day) => day.sessions.length === 0));
+});
+
+test('rest-day shortcut waits for a type, then opens individual edits and saves for this week', () => {
+  const page = loadPlanner();
+  assert.equal(page.el('mode-add-day').hidden, true);
+  page.pickDay(1);
+  assert.equal(page.el('mode-add-day').hidden, false);
+  assert.equal(page.el('mode-modify').hidden, true);
+  const before = page.result();
+  page.click('mode-add-day');
+  assert.match(page.week(), /Modify entire day/);
+  assert.match(page.week(), /<option value="" disabled selected>Choose a workout type/);
+  assert.doesNotMatch(page.week(), /Edit individual exercises/);
+  assert.equal(page.result(), before);
+  page.click('day-back');
+  assert.equal(page.result(), before);
+  page.click('mode-add-day');
+  changeType(page, 1, 'push');
+  assert.match(page.week(), /Modify entire day[\s\S]*Edit individual exercises/);
+  assert.match(page.week(), /data-add-day="1"/);
+  assert.equal(JSON.parse(loadPlanner(page.data).result()).week[1].sessions[0].type, 'push');
+  assert.deepEqual(JSON.parse(loadPlanner(page.data, new Date(2026, 10, 16, 12)).result()).week[1].sessions, []);
+  page.click('day-done');
+  assert.equal(page.el('mode-add-day').hidden, true);
+  assert.equal(page.el('mode-modify').hidden, false);
+});
 
 test('only the marker legend remains above the planner, shown on the day preview and hidden while logging', () => {
   const page = loadPlanner();
@@ -140,7 +198,7 @@ test('whole-day type replacement uses defaults, clears edits and drafts, survive
   assert.equal(JSON.parse(reopened.result()).week[4].sessions[0].type, 'full', 'a week without a saved record uses the base');
 });
 
-test('type changes refuse rest, logged, unselected, invalid and log-mode requests', () => {
+test('type changes refuse logged, unselected, invalid and log-mode requests', () => {
   const page = loadPlanner();
   page.click('mode-modify');
   assert.match(page.week(), /data-type-day="4"/);
@@ -195,7 +253,9 @@ test('the planner opens on a date preview with separate start and edit actions',
   assert.doesNotMatch(page.week(), /data-swap-day|data-log-field/);
   assert.equal(page.el('day-actions').hidden, false);
   page.pickDay(1);
-  assert.equal(page.el('day-actions').hidden, true);
+  assert.equal(page.el('day-actions').hidden, false);
+  assert.equal(page.el('mode-log').hidden, true);
+  assert.equal(page.el('mode-add-day').hidden, false);
   assert.match(page.el('day-meta').textContent, /Nothing scheduled/);
   assert.equal(page.week(), ''); // no board on a rest day
 });

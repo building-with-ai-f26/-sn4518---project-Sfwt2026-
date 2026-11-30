@@ -74,12 +74,14 @@ function element() {
     querySelectorAll: () => [], querySelector: () => element(),
     classList: { toggle() {}, add() {}, remove() {} },
     focus() {}, reset() {}, close() {}, open: false,
+    setAttribute() {},
   };
 }
 
-async function loadPage({ supabase, local = memStorage() }) {
+async function loadPage({ supabase, local = memStorage(), withPlanner = false }) {
   const html = fs.readFileSync(require.resolve('../docs/app/index.html'), 'utf8');
-  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('FlexWeekAccount'));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const script = scripts.find((s) => s.includes('FlexWeekAccount'));
   const elements = new Map();
   const el = (id) => {
     if (!elements.has(id)) {
@@ -109,6 +111,16 @@ async function loadPage({ supabase, local = memStorage() }) {
     SESSION_TYPES: {}, H: {},
     setBasePlan: (week, id, storage) => plans.push({ week, id, storage }),
   });
+  if (withPlanner) {
+    Object.assign(window, {
+      FlexWeek: require('../docs/app/coach.js'),
+      FlexWeekWorkoutWeek: require('../docs/app/workoutweek.js'),
+      FlexWeekCatalog: require('../docs/app/exercises.js'),
+      FlexWeekWger: require('../docs/app/wger.js'),
+      FlexWeekHistory: require('../docs/app/history.js'),
+    });
+    vm.runInContext(scripts.find((s) => s.includes('function setBasePlan')), context);
+  }
   vm.runInContext(script, context);
   const settle = () => new Promise((r) => setTimeout(r, 0));
   await settle();
@@ -121,6 +133,30 @@ test('signed out: the app opens on the sign-in screen and loads no data', async 
   const page = await loadPage({ supabase });
   assert.deepEqual(page.visible(), ['signin']);
   assert.equal(supabase.calls.filter(([op]) => op === 'select').length, 0);
+});
+
+test('Adjust current week opens the dated editor and saves through the planner', async () => {
+  const seeded = memStorage();
+  const id = seedProfile(seeded);
+  const rows = new Map([...seeded.data].map(([key, value]) => [key, JSON.parse(value)]));
+  rows.set('flexweek:current', id);
+  const page = await loadPage({ supabase: fakeSupabase({ user: { id: 'u1' }, rows }), withPlanner: true });
+  assert.deepEqual(page.visible(), ['main']);
+  page.el('adjust-week').listeners.click();
+  assert.deepEqual(page.visible(), ['week']);
+  assert.equal(page.el('week-title').textContent, 'Adjust current week');
+  assert.equal(page.el('wk-count-field').hidden, true);
+  assert.equal((page.el('wk-rows').innerHTML.match(/data-adjust-day/g) || []).length, 7);
+  const change = (day, value) => page.el('wk-rows').listeners.change({ target: { dataset: { adjustDay: String(day) }, value } });
+  change(0, '');
+  change(1, 'legs');
+  page.el('week-form').listeners.submit({ preventDefault() {} });
+  assert.deepEqual(page.visible(), ['main']);
+  assert.match(page.el('workout-day').innerHTML, /data-pick-day="1"[^>]*class="scheduled"[^>]*>\s*<span>Tue \d+<\/span><small>Legs/);
+  assert.match(page.el('plan').innerHTML, /Mon.*Upper/);
+  page.el('edit-week').listeners.click();
+  assert.equal(page.el('wk-count-field').hidden, false);
+  assert.equal(page.el('week-save').textContent, 'Save base workout');
 });
 
 test('signing in loads the account and opens the planner with the account\'s data', async () => {
