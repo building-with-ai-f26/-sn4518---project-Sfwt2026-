@@ -59,3 +59,27 @@ test('clicking saved dates opens their own results, only positive reps, without 
   dialog.listeners.click({ target: dialog, clientX: 0, clientY: 0 });
   assert.equal(dialog.open, false, 'clicking backdrop closes it');
 });
+
+test('history shows one Monday-first month, with only its logged days clickable', () => {
+  const p = page();
+  const exercises = [{ id: 'bench', name: 'Bench', sets: 3, reps: 8, weight: 135 }];
+  p.store.saveDay('a', '2026-12-31', { exercises });
+  p.store.saveDay('a', '2027-01-01', { exercises });
+  p.store.saveDay('b', '2026-12-30', { exercises });
+  vm.runInContext('historyMonth = new Date(2026, 11, 1); renderHistoryCalendar();', p.context);
+  const dates = () => Array.from(p.$('history-list').innerHTML.matchAll(/data-history-date="([^"]+)"/g), (m) => m[1]);
+  assert.equal(p.$('history-month').textContent, 'December 2026');
+  assert.match(p.$('history-list').innerHTML, /^<tr><td><\/td><td>1<\/td>/);
+  assert.deepEqual(dates(), ['2026-12-31']);
+  assert.equal(p.$('history-empty').hidden, true);
+  p.$('history-next-month').listeners.click();
+  assert.equal(p.$('history-month').textContent, 'January 2027');
+  assert.deepEqual(dates(), ['2027-01-01']);
+  p.open(dates()[0]);
+  assert.equal(p.$('history-dialog').open, true);
+  p.$('history-prev-month').listeners.click();
+  p.$('history-prev-month').listeners.click();
+  assert.equal(p.$('history-month').textContent, 'November 2026');
+  assert.deepEqual(dates(), []);
+  assert.equal(p.$('history-empty').hidden, false);
+});

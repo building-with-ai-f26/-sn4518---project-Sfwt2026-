@@ -1,5 +1,77 @@
 # Agent handoff log
 
+## 2026-11-29 — Codex: publication checkpoint
+
+- Logged the current-week editor and workout history improvements on the product page. The Build 4 testing evidence fields remain open.
+- Preparing the `adjust-current-week` branch for a PR into `main`. The local Impeccable Live config is outside the commit. Previous local checks covered calendar and chart layouts and the history-button fallback.
+
+## 2026-11-29 — Codex: Workout History button recovery
+
+- The user reported the history button did nothing. A stale browser copy of `history.js` can lack the new chart function. The page now requests a versioned script, opens the calendar before rendering charts, and hides the chart panel if chart rendering fails.
+- Verified the click with both current and pre-chart history APIs in the mock account harness. All 173 repository tests passed, and localhost serves the versioned file. The previous commit attempt was interrupted before a commit was created.
+
+## 2026-11-29 — Codex: feature branch checkpoint
+
+- The user asked for a local commit on `adjust-current-week`. It includes the current-week and day editing controls, Base Workout card alignment, saved-workout button styling, and the history calendar and charts. The untracked Impeccable Live config stays local.
+- Next when shipping: open a pull request against `main`, wait for checks and Pages, and check the signed-in flow on a phone.
+
+## 2026-11-29 — Codex: workout history charts implemented
+
+- Workout History shows horizontal bars for saved workout types over the latest 30 days and a four-week trend for saved workouts against the recurring base plan's weekly count. Weeks start on Monday. Calendar navigation leaves those chart periods in place.
+- Data stays in the existing history and base plan stores. Unspecified legacy types have their own bar when present. Chart data is excluded from PostHog replay. All 173 tests passed, and the calendar plus charts were visually checked at 390px and 1280px with mock data. Changes remain local on `adjust-current-week`.
+
+## 2026-11-29 — Codex: workout history charts plan
+
+- Proposed a chart column to the right of the history calendar on desktop and below it on phones. The horizontal bar chart counts saved workouts by type over the last 30 days. The weekly line chart shows the last four Monday-start weeks, including this week, against the current base plan's flat weekly target.
+- Use existing saved history and the recurring plan. Label the partial week, retain older records with no workout type, and keep the chart data out of PostHog replay. Awaiting approval of the app and test changes under AGENTS.md.
+
+## 2026-11-29 — Codex: monthly workout history calendar
+
+- Workout History opens to the current month in a Monday-first calendar. Previous and next buttons navigate one month at a time. Circled dates open the existing read-only workout dialog.
+- The calendar body is excluded from PostHog replay so the circle positions do not reveal activity dates. All 171 tests passed, including month navigation, year rollover, account isolation, and the details dialog. Checked 390px and 1280px with mock history. Changes remain local on `adjust-current-week`.
+
+## 2026-11-29 — Codex: workout history calendar plan
+
+- Proposed replacing the vertical list in Workout History with a single-month calendar. Open to the current month, provide previous/next month navigation, and circle logged dates. Clicking a logged date opens the existing saved-workout dialog.
+- Verify month navigation, date alignment, and the existing details dialog. Keep history masked in PostHog replay. Awaiting approval of the app and test changes under AGENTS.md.
+
+## 2026-11-29 — Codex: saved workout button style
+
+- **View saved workout** uses the gray secondary button style. **Start workout** remains orange. The change is local on `adjust-current-week`.
+
+## 2026-11-29 — Codex: rest-day shortcut and day editor
+
+- **Workout this day too** opens the same day editor on unlogged rest days. There is no default workout type. Selecting a type saves the extra day to this week's snapshot and shows the exercise controls. Back before picking leaves the day in Rest.
+- Both day editors use **Modify entire day** above **Edit individual exercises**. The type selector reuses current-week adjustment logic. Checked phone and desktop editor layouts with a mock account. Changes are local on `adjust-current-week`.
+
+## 2026-11-29 — Codex: rest-day shortcut plan
+
+- Proposed: show **Workout this day too** only on an unlogged rest day. On click, schedule a Full Body workout for that date through the current-week adjustment path and open the existing day editor, where the type and exercises can be changed.
+- Verify the shortcut appears only on rest days, saves through reload, and returns to the base schedule next Monday. Awaiting approval of the multi-file plan under AGENTS.md.
+
+## 2026-11-29 — Codex: aligned the Base Workout card
+
+- The user accepted the card alignment in Impeccable Live. The preview briefly omitted the dynamically rendered days. The final change is a CSS margin reset on the paired cards, with the original card markup and day rendering in place.
+- Stopped Live and verified the injected script and preview markers were removed. The local Live configuration remains under `.impeccable/live/`. All 168 tests passed. Changes remain local on `adjust-current-week`.
+
+## 2026-11-29 — Codex: current-week schedule editor implemented
+
+- On `adjust-current-week`, **Adjust current week** opens a dated weekday editor from the Base Workout card. A workout type schedules that day and Rest removes it. Logged days are locked. Unchanged workouts retain exercise edits.
+- Adjustments use the existing weekly snapshot and temporary-day behavior. Changed days get default exercises for their new type and clear unsaved logging numbers. Saving the base workout continues to reset temporary changes, and a new Monday loads the base workout.
+- All 168 deterministic tests passed, including the editor flow, reloading an adjustment, logged-day protection, and Monday rollover. Visually checked the editor at 390px and 1280px with a mocked account. The branch has local edits and no deployment. Next when shipping: open a PR, wait for Pages, and check the signed-in flow on a phone.
+
+## 2026-11-29 — Codex: current-week adjustment plan
+
+- The user requested an **Adjust current week** button on the Base Workout card to change training days and workout types for the present week. The existing base workout editor remains the control for recurring changes.
+- Proposed approach: reuse the weekday and workout-type controls, save current-week changes in the existing Monday-dated workout snapshot, and keep logged days locked. Unchanged days retain their edits. Verify save and reload, logged-day protection, and next-week rollover.
+- Awaiting approval of the multi-file plan under AGENTS.md. Read through `openWorkout()` and `workoutweek.js`; implementation has not started.
+
+## 2026-11-29 — Codex: project catch-up
+
+- Local `main` matched `origin/main` at `32ed88d` (PR #20, the handoff update). The working tree was clean before this entry. Ran `node --test tests/`: all 165 passed.
+- Build 4 is Track B, due Monday, Nov 30 at noon. The product page still has placeholders for the chosen track, results, and PRD v4 changes. Live replay verification and tester evidence are still pending in the handoff. Next: verify a live replay, capture before evidence, then use the uncoached tester sessions to identify and fix the top three friction points.
+- The three open feature requests below remain queued: current-week scheduling, restoring the seven-day Base workout card, and swapping exercises while logging.
+
 ## 2026-11-29 (evening) — Claude Code: Build 4 prep, replay text, main-screen redesign (start here)
 
 - **Build 4 = Track B (user testing)**, due Mon Nov 30 at noon. Requirements are on Icerynk: test with 3–5 people outside class without coaching, watch their PostHog replays, fix the top 3 problems, and post before-and-after evidence, PRD v4 and the Build 4 log on the product page.
