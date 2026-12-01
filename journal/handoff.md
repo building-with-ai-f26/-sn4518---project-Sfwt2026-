@@ -1,5 +1,10 @@
 # Agent handoff log
 
+## 2026-12-01 — Wrote the Build 4 Track B product page
+
+- Updated `docs/index.html` with five-tester results, Auth-log timings, three before/after fixes, the PostHog replay screenshot, and the tester-driven changes to PRD v4. Recorded the user's Build 4 total of 8 hours and $0. The page links to the live app, and the combined submission image remains a separate upload.
+- Verified all 13 page images, including nine Build 4 images, and checked for horizontal overflow at 390 px and 1280 px. Captured phone previews locally. All 186 Node tests passed. The `build4-evidence` PR is for user review before merging or submitting to Icerynk.
+
 ## 2026-12-01 — Prepared Build 4 evidence for Track B
 
 - The final three fixes are sign-up, the seven-day base workout editor, and per-exercise history. The base workout tester was trying to include weekends and reported that weekend days were hard to find and newly added days could appear out of order. Back buttons and in-workout swaps were also shipped from tester comments.

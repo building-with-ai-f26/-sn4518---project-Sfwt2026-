@@ -109,7 +109,7 @@
     }
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
       gap: 16px;
     }
     .stat-box {
@@ -143,6 +143,22 @@
       font-size: 13px;
       color: var(--muted);
     }
+    code { overflow-wrap: anywhere; }
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+      align-items: start;
+      gap: 12px;
+    }
+    .build-evidence { margin: 0 0 16px; }
+    .build-evidence img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .build-evidence figcaption { margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -163,7 +179,7 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 3: <a href="./app/">open the FlexWeek app</a>. The plan uses fixed rules (no AI); exercise descriptions come from a live call to the free wger exercise API.<br />
+        <strong>Current Status:</strong> Build 4. <a href="./app/">Open the live FlexWeek app</a>. The plan uses fixed rules (no AI); exercise descriptions come from a live call to the free wger exercise API.<br />
         <strong>Demo:</strong> Local prototype with the example week: Upper / Lower / Full Body plan, only 2 training days, soccer Thursday, home equipment.
       </p>
       <img src="prototype.png" alt="FlexWeek prototype: base plan and constraints on the left, the adjusted Mon–Sun week and a list of changes with one-line reasons on the right" style="width:100%;height:auto;border:1px solid var(--border);border-radius:8px;" />
@@ -175,24 +191,24 @@
       </p>
       <img src="api-call-wger.png" alt="FlexWeek week view with the info bubble open for Barbell Bench Press: wger's description, the bench-press picture, and the line 'Description and pictures: wger.de (CC BY-SA)'" style="width:100%;max-width:448px;height:auto;border:1px solid var(--border);border-radius:8px;" />
       <p class="meta">Screenshot of the local app on 2026-11-16: Monday's Barbell Bench Press, info bubble open, answer loaded live from wger.</p>
-      <p class="meta">Live cloud app URL and two-minute video coming in Build 5.</p>
+      <p class="meta">Two-minute video coming in Build 5.</p>
     </section>
 
     <!-- LIVING PRD (Updated every week!) -->
     <section id="prd">
       <h2>Living PRD (Product Requirements Document)</h2>
-      <p class="meta">Updated every week as we test with real users and learn what works.</p>
+      <p class="meta">PRD v4 · December 1, 2026</p>
 
       <h3>1. Target User & The Job to Be Done</h3>
-      <p class="meta">PRD v3 · November 22, 2026</p>
       <p><strong>The problem:</strong> My training plan assumes a perfect week. Real weeks have fewer gym days, soccer practice, or a gym without the right equipment, and I re-plan in my head every time.</p>
       <p><strong>Who is this for?</strong> Me and MBA friends who lift on a weekly plan and play other sports.</p>
       <p><strong>The painful "Before" workflow:</strong> Skip sessions or improvise substitutions on the spot; the week's balance falls apart.</p>
-      <p><strong>The FlexWeek workflow:</strong> Open the app on a phone or computer, create a profile, and save a base week. Select a day in the current week and adjust the workout or swap an exercise with a short explanation. Log sets, reps, and weight, save the day, and reopen it from workout history.</p>
+      <p><strong>The FlexWeek workflow:</strong> Create an account, set up a profile, and save a base week. Select a day to adjust the workout or swap an exercise with a short explanation. Check past weights during a workout, then log sets, reps, and weight and save the day.</p>
 
       <h3>2. Scope & Explicit Non-Goals</h3>
       <ul>
-        <li><strong>Profiles and base weeks:</strong> Save profiles and usual training days on the device, with Upper, Lower, Full Body, Push, Pull, and Legs sessions.</li>
+        <li><strong>First-run setup:</strong> Create account should open setup on the first try. If sign-up fails, explain what happened and what to do next.</li>
+        <li><strong>Profiles and base weeks:</strong> Save the profile and usual training days to the account. Show Monday through Sunday in order and let the user choose which days to train.</li>
         <li><strong>Dated routines:</strong> Show the current week immediately. Edit any selected weekday, regardless of the actual calendar day.</li>
         <li><strong>Exercise swaps:</strong> Match alternatives by primary muscle, push/pull, and compound/isolation type. Preserve sets and save swaps per profile and week.</li>
         <li><strong>Exercise information:</strong> Load instructions and available pictures from wger, with catalog instructions when descriptions cannot load. Multiple pictures alternate to illustrate the movement; missing pictures show "GIF coming soon". Keep wger attribution in the bubble.</li>
@@ -202,13 +218,12 @@
         <li><strong>Out of Scope #3:</strong> Injury or medical advice.</li>
       </ul>
       <p><strong>Current equipment scope:</strong> The workout UI assumes full-gym equipment. Other equipment and sport-adjustment rules exist in the engine but are not exposed in the current workflow.</p>
-      <p><strong>Workout history:</strong> Saved logs are final and open from the Workout History button on the main screen. Profiles, plans, and logs are stored in the browser that created them.</p>
-      <p><strong>Future scope:</strong> Individual accounts with private workout history that carries across devices. AI-generated coaching and browsing previous planned weeks are outside the current build.</p>
+      <p><strong>Workout history:</strong> Keep past weights and logs within reach while editing or logging an exercise. Saved days are final and open from Workout History. Profiles, plans, and logs follow the account across devices.</p>
+      <p><strong>Future scope:</strong> AI-generated coaching and browsing previous planned weeks are outside the current build.</p>
 
       <h3>3. Riskiest Assumption &amp; Validation</h3>
       <p><strong>Riskiest assumption:</strong> A saved routine with understandable substitutions provides enough practical value that users return when their training week is disrupted.</p>
-      <p><strong>Proposed initial validation:</strong> Ask 3–5 target users to save a base week, open a selected workout, swap an exercise, and reload to find their change. Aim for at least 80% to finish without help. Follow up after one week to learn whether they returned and used the routine.</p>
-      <p>These are proposed evaluation criteria; outside-user results have not yet been established.</p>
+      <p><strong>Build 4 validation:</strong> Five people outside class tried FlexWeek without coaching. Three got into the app, including one using my signed-in computer. The test exposed setup and workout friction. Return use is still an open question. <a href="#build-4">Read the Track B results</a>.</p>
 
       <h3>4. Architecture</h3>
       <p>A browser page uses fixed JavaScript rules and a 120-exercise catalog to generate routines. Each person signs in with email and password. Their profile, base week, dated workouts and history are saved to their account in Supabase, so they follow them to any device. Exercise information loads from wger when requested and is cached for the page session, with local instructions as a fallback. No AI model or secret key is required; the browser talks to Supabase directly with its public key.</p>
@@ -227,16 +242,16 @@
           <div class="stat-value">$0.00</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">User Evidence (Analytics from Build 2)</div>
-          <div class="stat-value">Outside-user results not yet established</div>
+          <div class="stat-label">User Evidence (Build 4 Track B)</div>
+          <div class="stat-value">5 testers · 3 reached the app</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Sponsor Call (Week 6)</div>
           <div class="stat-value">TBD</div>
         </div>
       </div>
-      <p><strong>Cost basis:</strong> The current free wger integration and local rules engine have no per-run API charge. Hosting on GitHub Pages is free. Builds 1–3 used existing Claude and ChatGPT subscriptions, with $0 additional spending and no paid APIs or infrastructure. Active work time was about 3, 9, and 12 hours.</p>
-      <p><strong>Analytics evidence:</strong> PostHog runs on the published app. A live phone session in Build 3 produced a Session Replay with all text and inputs masked. Usage by outside users is not yet measured.</p>
+      <p><strong>Cost basis:</strong> The current free wger integration and local rules engine have no per-run API charge. Hosting on GitHub Pages is free. Builds 1–4 used existing Claude and ChatGPT subscriptions, with $0 additional spending and no paid APIs or infrastructure. Active work time was about 3, 9, 12, and 8 hours.</p>
+      <p><strong>Analytics evidence:</strong> PostHog records sessions on the published app. Build 4 used replays and Auth logs to investigate sign-up problems. The <a href="#build-4-replay">replay screenshot</a> shows the sign-up error with credentials masked.</p>
       <p><strong>Next measurement step:</strong> Track onboarding completion, first workout viewed, first swap saved, and return use through explicit funnel events.</p>
 
       <h3>6. Next Build</h3>
@@ -323,16 +338,69 @@
         </ul>
       </div>
 
-      <div class="log-entry">
-        <h3>Build 4 · Test.py: Choose Track A or Track B (Due Nov 30)</h3>
+      <div class="log-entry" id="build-4">
+        <h3>Build 4 · Test.py · Track B</h3>
         <ul>
           <li><strong>December 1 update (sign-up fix):</strong> In testing, the confirmation email got in the way. Supabase’s free email service sends only a couple of emails an hour. One tester hit that limit, saw “Too many tries. Wait a minute and try again.” and never got in. Two others were refused at sign-in until they clicked the emailed link, and saw only “Something went wrong.” I turned off “Confirm email,” so Create account now goes straight to setup, and I checked it on my phone in an incognito window with a new email. Error messages are clearer too: the email limit no longer promises that a minute will help, a wrong password suggests Create account to new people, and an unconfirmed email says to open the link. Tradeoff: anyone can now sign up with any address. That’s harmless while FlexWeek costs nothing per user, but it must be closed before adding any AI feature.</li>
           <li><strong>November 29 update:</strong> FlexWeek can adjust training days and workout types for the current week, then return to the base plan on Monday. Workout History now has a monthly calendar and charts for recent workout types and weekly logged workouts against the base plan.</li>
-          <li><strong>Chosen track:</strong> [A: 10-case domain eval and one outside target-user review; OR B: 3–5 outside users and replay findings]</li>
-          <li><strong>Results and improvements:</strong> [Before/after evidence; for Track B, fixes to the top three friction points]</li>
-          <li><strong>PRD v4 changes:</strong> [What the evidence changed]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>Chosen track:</strong> Track B. Five testers outside class tried to get in, set up their training week, and use the workout screens without coaching. PostHog recorded sessions. Three got in, two on their own devices and one on my computer while I was signed in. Two could not get in.</li>
+          <li><strong>Results and improvements:</strong> The Auth logs showed two testers were refused at sign-in until they clicked the email link, on Nov 29 at 8:48 PM ET and Nov 30 at 10:30 AM ET. A third hit the hourly email limit on Nov 30 from 3:46 to 3:49 PM ET and never got in. Another tester saw a 404 before the app loaded. I don’t know what caused it. On Dec 1, my phone check created an account at 1:31:32 PM ET, confirmed it instantly, and signed back in at 1:32:29 PM ET.</li>
+          <li><strong>PRD v4 changes:</strong> I learned that getting into the app is part of the core workflow. The base week needs to show every day, and past weights need to be available during a lift.</li>
+          <li><strong>Also shipped from tester feedback:</strong> Swap or add an exercise while logging, choose lb or kg for each weight field, and find yellow Back buttons beside screen titles.</li>
+          <li><strong>Cost &amp; time this week:</strong> $0.00 · 8 hours (Nov 28–Dec 1).</li>
         </ul>
+
+        <figure class="build-evidence" id="build-4-replay">
+          <a href="evidence/posthog-replays.png"><img src="evidence/posthog-replays.png" alt="PostHog recordings list and masked FlexWeek sign-in replay showing Too many tries. Wait a minute and try again."></a>
+          <figcaption class="meta">PostHog session replay showing the sign-up error before Fix 1. Open the image to read it at full size.</figcaption>
+        </figure>
+
+        <h4>Fix 1 · Sign-up</h4>
+        <p>A tester hit the hourly email limit. Create account now opens setup without a confirmation email, and sign-up errors give clearer next steps.</p>
+        <div class="evidence-grid">
+          <figure class="build-evidence">
+            <a href="evidence/build4-signup-before.png"><img src="evidence/build4-signup-before.png" alt="Old sign-in form with masked credentials and the message Too many tries. Wait a minute and try again."></a>
+            <figcaption class="meta">Before · Email limit error</figcaption>
+          </figure>
+          <figure class="build-evidence">
+            <a href="evidence/build4-signup-after-1-form.png"><img src="evidence/build4-signup-after-1-form.png" alt="FlexWeek account form with masked credentials and a Create account button"></a>
+            <figcaption class="meta">After · Account form</figcaption>
+          </figure>
+          <figure class="build-evidence">
+            <a href="evidence/build4-signup-after-2-onboarding.png"><img src="evidence/build4-signup-after-2-onboarding.png" alt="Profile setup form opens after account creation, with body measurements masked or blank"></a>
+            <figcaption class="meta">After · Profile setup</figcaption>
+          </figure>
+        </div>
+
+        <h4>Fix 2 · Base workout editor</h4>
+        <p>A tester planning weekend sessions sometimes couldn’t find Saturday or Sunday and saw Wednesday appear after Saturday. All seven days now appear in order, with a circle to turn each training day on.</p>
+        <div class="evidence-grid">
+          <figure class="build-evidence">
+            <img src="evidence/build4-fix2-base-workout-before.png" alt="Old base workout editor with a training-day count and dropdowns for the selected days">
+            <figcaption class="meta">Before · Selected days only</figcaption>
+          </figure>
+          <figure class="build-evidence">
+            <img src="evidence/build4-fix2-base-workout-after.png" alt="New base workout editor showing Monday through Sunday with a circle for each day">
+            <figcaption class="meta">After · All seven days</figcaption>
+          </figure>
+        </div>
+
+        <h4>Fix 3 · Per-exercise history</h4>
+        <p>A tester wanted past weights at hand to choose a weight or load plates while lifting. The chart button beside exercise info now opens a weight trend and past logs from the editor or logging screen.</p>
+        <div class="evidence-grid">
+          <figure class="build-evidence">
+            <img src="evidence/build4-fix3-exercise-history-before.png" alt="Reconstructed old Edit Lower screen with an info button beside Back Squat and no history button">
+            <figcaption class="meta">Before · Reconstructed from the earlier app with sample data</figcaption>
+          </figure>
+          <figure class="build-evidence">
+            <img src="evidence/build4-fix3-exercise-history-after.png" alt="Edit Lower screen with the new chart button beside Back Squat circled in orange">
+            <figcaption class="meta">After · Chart button beside exercise info</figcaption>
+          </figure>
+          <figure class="build-evidence">
+            <img src="evidence/build4-fix3-exercise-history-popup.png" alt="Bench Press history with a weight trend and dated sets, reps, and weights">
+            <figcaption class="meta">After · Weight trend and past logs</figcaption>
+          </figure>
+        </div>
       </div>
 
       <div class="log-entry">
