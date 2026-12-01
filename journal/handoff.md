@@ -1,5 +1,27 @@
 # Agent handoff log
 
+## 2026-12-01 — Codex refined swaps and weight units during logging
+
+- The circular-arrows button next to each exercise title opens its swap picker. Each weight field now has an independent lb/kg toggle. Units persist with workout drafts, and mixed-unit logs still save in lb. History keeps its display toggle.
+- All 185 tests passed. Reviewed the collapsed and revealed controls in the local logging screen at 390 px and 1280 px. Changes are local for the Build 4 review.
+
+## 2026-12-01 — Codex restored exercise changes during workout logging
+
+- The active workout now offers Swap exercise on each lift and Add exercise before Save Logged Day. Swap options prioritize the workout category, then offer other equipment-compatible exercises. Duplicate exercises are blocked and draft numbers stay tied to exercise IDs. Saved days stay locked.
+- All 185 tests passed. Reviewed the logging screen with a sample Push workout at 390 px and 1280 px. Local changes are ready for the remaining Build 4 review and write-up before the PR.
+
+## 2026-12-01 — Codex caught up on Build 4
+
+- Verified `signup-messages` at `6043187` and reran all 185 tests successfully. No app changes. The Build 4 section still has placeholders. Next steps are the remaining fixes, Track B write-up and actual hours/spend, then the PR, Pages checks, and submission. Icerynk MCP sign-in is still blocked.
+
+## 2026-12-01 — Icerynk MCP login blocked
+
+- Codex failed during OAuth discovery. The public metadata URL returned JSON, but a direct request to the MCP endpoint returned a `401` with a response body curl could not decode. Sign-in is pending an endpoint fix or another official login method.
+
+## 2026-12-01 — Codex added the Icerynk MCP server
+
+- Registered `icerynk` in the user's global Codex configuration and verified the saved URL. Connection and login were outside this request.
+
 ## 2026-12-01 (evening) — Claude Code: Build 4 fixes done on `signup-messages`; handing to Codex (start here)
 
 - **Deadline:** Build 4 is due **Dec 2 at noon ET** (grace pass), and the pod check-in at the same time. The user is continuing with more fixes in Codex **before** the PR, so nothing is pushed yet.

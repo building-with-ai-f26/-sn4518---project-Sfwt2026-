@@ -110,7 +110,7 @@
     .remove-btn { margin-left: 8px; padding: 1px 7px; font-size: 12px; color: var(--muted); vertical-align: middle; white-space: nowrap; }
     .remove-btn:hover { color: #c0392b; border-color: #c0392b; }
     .add-row { margin: -4px 0 12px; }
-    .add-row select { width: 100%; max-width: 320px; }
+    .gym-lift select, .add-row select { width: 100%; max-width: 320px; min-height: 44px; }
     .logged-result { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; }
     .log-actions { margin-top: 4px; }
     /* Exercise info: an "i" in a circle beside each exercise name opens one shared bubble. */
@@ -430,7 +430,7 @@
   <script src="wger.js"></script>
   <script src="history.js?v=activity-charts"></script>
   <script>
-    const { adjustWeek, exerciseAlternatives, swapExercise, addableExercises, addExercise, DAYS, SESSION_TYPES, ACTIVITIES, EQUIPMENT } = window.FlexWeek;
+    const { adjustWeek, exerciseAlternatives, fitsSession, swapExercise, addableExercises, addExercise, DAYS, SESSION_TYPES, ACTIVITIES, EQUIPMENT } = window.FlexWeek;
     const NO_CHANGES = 'Your base plan already fits this week. No changes needed.';
     let currentResult = null;
     let resultEquipment = null;
@@ -445,14 +445,10 @@
     let historyStore = null;
     let drafts = {};
     let logError = ''; // why the last "Save Logged Day" failed, shown under the selected day
-    // lb/kg: weights are saved in lb; this is only what people type and see. A saved choice wins,
-    // otherwise the profile's units decide (history.js preferredUnit). Read on every draw, so a switch
-    // made in Workout History shows up here too.
-    // Rounds a converted weight for a box or hint: up to 2 decimals, so lb -> kg -> lb comes back unchanged.
     const roundUnit = (n) => Math.round(n * 100) / 100;
-    const weightUnit = () => historyStore.preferredUnit(workoutProfile);
-    const unitSwitch = (unit) => `<div class="unit-switch" role="group" aria-label="Weight unit">${H.WEIGHT_UNITS.map((u) =>
-      `<button type="button" data-weight-unit="${u}" aria-pressed="${u === unit}">${u}</button>`).join('')}</div>`;
+    const weightUnit = (typed) => H.WEIGHT_UNITS.includes(typed?.unit) ? typed.unit : historyStore.preferredUnit(workoutProfile);
+    const unitSwitch = (unit, exercise) => `<div class="unit-switch exercise-unit" role="group" aria-label="Weight unit for ${esc(exercise.name)}">${H.WEIGHT_UNITS.map((u) =>
+      `<button type="button" data-weight-unit="${u}" data-unit-exercise="${esc(exercise.id)}" aria-pressed="${u === unit}">${u}</button>`).join('')}</div>`;
     const dayDate = (dayIndex) => H.dateOf(workoutRecord.week, dayIndex);
     const loggedDay = (dayIndex) => historyStore.loadDay(workoutProfile, dayDate(dayIndex));
     function draftFor(date) {
@@ -545,13 +541,10 @@
         const logged = loggedDay(dayIndex); // a saved day is final: no swaps, no new numbers
         const editable = !log && !logged && WW.canEdit(workoutRecord.week, selectedDay, dayIndex);
         const logging = log && !logged && w.sessions.length > 0; // show the boxes and the Save button
+        const canChangeExercises = editable || (logging && WW.canEdit(workoutRecord.week, selectedDay, dayIndex));
         const draft = logging ? draftFor(dayDate(dayIndex)) : null;
         if (logged) parts.push('<span class="chip logged">Logged ✓</span>');
-        const unit = weightUnit();
-        // The lb/kg switch: while logging, and on a saved day to read its weights in the other unit.
-        if (log && w.sessions.length) {
-          parts.push(`<div class="log-unit-row">${logging ? '<p class="hint">Leave reps and weight blank or zero to skip an exercise.</p>' : ''}${unitSwitch(unit)}</div>`);
-        }
+        if (logging) parts.push('<p class="hint">Leave reps and weight blank or zero to skip an exercise.</p>');
         if (editable) {
           const type = w.sessions[0]?.type || '';
           parts.push(`<section class="modify-entire-day" aria-labelledby="modify-day-heading">
@@ -569,9 +562,10 @@
         }
         // Adding: any exercise the equipment allows that isn't in this day yet, grouped by main muscle.
         const inDay = new Set(w.sessions.flatMap((s) => s.exercises.map((e) => e.id)));
+        const available = canChangeExercises ? addableExercises(resultEquipment).filter((e) => !inDay.has(e.id)) : [];
         const addMenu = (sessionIndex, s) => {
           const groups = new Map();
-          addableExercises(resultEquipment).filter((e) => !inDay.has(e.id)).forEach((e) => {
+          available.forEach((e) => {
             const muscle = e.primaryMuscles[0];
             if (!groups.has(muscle)) groups.set(muscle, []);
             groups.get(muscle).push(`<option value="${esc(e.id)}">${esc(e.name)}</option>`);
@@ -585,8 +579,11 @@
         if (editable && w.sessions.length) parts.push('<h3>Edit individual exercises</h3>');
         w.sessions.forEach((s, sessionIndex) => {
           if (w.sessions.length > 1) parts.push(`<span class="chip session">${esc(s.label)}</span>`);
+          const matching = available.filter((e) => fitsSession(e, s.type));
+          const other = available.filter((e) => !fitsSession(e, s.type));
           const exerciseRows = s.exercises.map((e, exerciseIndex) => {
-            const choices = exerciseAlternatives(e.id, resultEquipment);
+            const typed = draft?.[e.id] || {};
+            const unit = weightUnit(typed);
             let result = ''; // a logged day's numbers, under the name
             let boxes = '';  // while logging: the three boxes, in their own full-width row
             if (logged) {
@@ -594,17 +591,20 @@
               result = `<span class="logged-result">${x ? `${esc(x.sets)} sets × ${esc(x.reps)} reps · ${esc(H.formatWeight(x.weight, unit))}` : 'Skipped'}</span>`;
             } else if (logging) {
               const last = historyStore.lastResult(workoutProfile, e.id);
-              const typed = draft[e.id] || {};
               // The last weight is saved in lb; the Weight box's hint shows it in the chosen unit.
               const hintFor = (field) => (field === 'weight' ? roundUnit(H.fromLb(last.weight, unit)) : last[field]);
               const box = (field, label) => `<label class="log-box">${label}<input type="number" inputmode="decimal" min="0" data-log-field="${field}" data-log-exercise="${esc(e.id)}" value="${esc(typed[field] || '')}" placeholder="${last ? esc(hintFor(field)) : '–'}" aria-label="${label} for ${esc(e.name)}"></label>`;
-              boxes = `<div class="log-boxes">${box('sets', 'Sets')}${box('reps', 'Reps')}${box('weight', `Weight (${unit})`)}</div>`;
+              boxes = `<div class="log-boxes">${box('sets', 'Sets')}${box('reps', 'Reps')}<div class="exercise-weight">${box('weight', `Weight (${unit})`)}${unitSwitch(unit, e)}</div></div>`;
               result = last ? `<p class="last-result">Last logged · ${esc(last.sets)} sets × ${esc(last.reps)} reps · ${esc(H.formatWeight(last.weight, unit))}</p>` : '';
             }
-            const control = logged ? '<small>Logged</small>' : !editable ? '<small>Read-only</small>' : choices.length
+            const similar = new Set(canChangeExercises ? exerciseAlternatives(e.id, resultEquipment).map((a) => a.id) : []);
+            const group = (label, choices) => choices.length ? `<optgroup label="${esc(label)}">${[...choices]
+              .sort((a, b) => Number(similar.has(b.id)) - Number(similar.has(a.id)))
+              .map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</optgroup>` : '';
+            const control = logged ? '<small>Logged</small>' : !canChangeExercises ? '<small>Read-only</small>' : available.length
               ? `<select data-swap-day="${dayIndex}" data-swap-session="${sessionIndex}" data-swap-exercise="${exerciseIndex}" aria-label="Swap ${esc(e.name)}">
                   <option value="">Swap exercise…</option>
-                  ${choices.map((a) => `<option value="${a.id}">${a.name}</option>`).join('')}
+                  ${group(`Fits ${SESSION_TYPES[s.type].name}`, matching)}${group('Other exercises', other)}
                 </select>`
               : '<small>No alternatives available</small>';
             const info = `<button type="button" class="info-btn" data-info="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="About ${esc(e.name)}" aria-expanded="false" aria-controls="exercise-info">i</button>`;
@@ -614,8 +614,12 @@
             const reason = e.swapReason || e.addReason;
             if (log) {
               const next = s.exercises[exerciseIndex + 1];
-              return `<li class="gym-lift"><div class="gym-lift-heading"><h3>${esc(e.name)}</h3>${info}</div>
-                ${result}${boxes}
+              const swapId = `swap-${dayIndex}-${sessionIndex}-${exerciseIndex}`;
+              const swap = canChangeExercises && available.length ? `<button type="button" class="swap-btn" data-swap-toggle="${swapId}" aria-label="Swap ${esc(e.name)}" aria-expanded="false" aria-controls="${swapId}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-5v5h5m-4 4a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></svg>
+              </button>` : '';
+              return `<li class="gym-lift"><div class="gym-lift-heading"><h3>${esc(e.name)}</h3>${swap}${info}</div>
+                ${swap ? `<div id="${swapId}" class="swap-options" hidden>${control}</div>` : ''}${result}${boxes}
                 ${next && logging ? `<p class="hint">Up next · ${esc(next.name)}</p>` : ''}</li>`;
             }
             return `<li class="day-edit-exercise"><div><strong>${esc(e.name)}</strong>${info}<span class="sets">${esc(e.sets)} sets</span>${reason ? `<p class="meta">${esc(reason)}</p>` : ''}</div><div class="day-edit-controls">${control}${remove}</div></li>`;
@@ -623,7 +627,7 @@
           parts.push(log
             ? `<ol class="gym-lifts" aria-label="${esc(s.label)} exercises">${exerciseRows}</ol>`
             : `<ol class="day-edit-list" aria-label="${esc(s.label)} exercises">${exerciseRows}</ol>`);
-          if (editable) parts.push(addMenu(sessionIndex, s));
+          if (canChangeExercises && available.length) parts.push(addMenu(sessionIndex, s));
         });
         if (logging) {
           if (logError) parts.push(`<p class="error" role="alert">${esc(logError)}</p>`);
@@ -772,7 +776,8 @@
       if (!t.dataset || t.dataset.logField === undefined || !workoutRecord) return;
       const date = dayDate(selectedDay);
       const draft = draftFor(date);
-      draft[t.dataset.logExercise] = { ...draft[t.dataset.logExercise], [t.dataset.logField]: t.value };
+      const typed = draft[t.dataset.logExercise];
+      draft[t.dataset.logExercise] = { ...typed, unit: weightUnit(typed), [t.dataset.logField]: t.value };
       try { historyStore.saveDraft(workoutProfile, date, draft); } catch (_) { /* kept in memory while the page is open */ }
     });
 
@@ -786,7 +791,7 @@
       const exercises = [];
       for (const s of currentResult.week[dayIndex].sessions) {
         for (const e of s.exercises) {
-          const r = H.readResult(draft[e.id], e.sets, weightUnit());
+          const r = H.readResult(draft[e.id], e.sets, weightUnit(draft[e.id]));
           if (!r.ok) { logError = `${e.name}: ${r.error}`; renderResult(currentResult); return; }
           if (r.result) exercises.push({ id: e.id, name: e.name, ...r.result });
         }
@@ -813,7 +818,7 @@
     // Swaps, adds and removes change only the selected day of this week, and never a logged day.
     // Returns that day's session, or null (after redrawing) when the change isn't allowed.
     function changeableSession(day, sessionIndex) {
-      if (mode !== 'modify') return null;
+      if (mode !== 'modify' && mode !== 'log') return null;
       if (workoutRecord.week !== WW.calendar().week) { openWorkout(); return null; }
       if (!WW.canEdit(workoutRecord.week, selectedDay, day) || loggedDay(day)) { renderResult(currentResult); return null; }
       return currentResult.week[day]?.sessions[sessionIndex] || null;
@@ -853,8 +858,9 @@
         const session = changeableSession(day, Number(t.dataset.swapSession));
         if (!session) return;
         const index = Number(t.dataset.swapExercise);
-        const replacement = swapExercise(session.exercises[index], t.value, resultEquipment);
-        if (!replacement) return;
+        const already = currentResult.week[day].sessions.some((s) => s.exercises.some((e) => e.id === t.value));
+        const replacement = already ? null : swapExercise(session.exercises[index], t.value, resultEquipment, session.type);
+        if (!replacement) { renderResult(currentResult); return; }
         session.exercises[index] = replacement;
         currentResult.notes = currentResult.notes.filter((n) => n !== NO_CHANGES);
       } else if (t.dataset.addDay !== undefined) {
@@ -872,9 +878,14 @@
       }
       saveWorkout();
       renderResult(currentResult);
+      if (mode === 'log' && t.dataset.swapDay !== undefined) {
+        const id = `swap-${Number(t.dataset.swapDay)}-${Number(t.dataset.swapSession)}-${Number(t.dataset.swapExercise)}`;
+        $('week').querySelector?.(`[data-swap-toggle="${id}"]`)?.focus();
+      }
     });
 
     function removeExercise(day, sessionIndex, index) {
+      if (mode !== 'modify') return;
       const session = changeableSession(day, sessionIndex);
       if (!session || session.exercises.length < 2 || !session.exercises[index]) return; // keep at least one
       const [removed] = session.exercises.splice(index, 1);
@@ -986,31 +997,41 @@
       $('exercise-info-close').focus();
     }
 
-    // The lb/kg switch: converts any weights already typed for this day, then remembers the choice.
-    function setWeightUnit(unit) {
-      const old = weightUnit();
-      if (unit === old || !H.WEIGHT_UNITS.includes(unit)) return;
+    function setWeightUnit(exerciseId, unit) {
+      if (mode !== 'log' || loggedDay(selectedDay) || !H.WEIGHT_UNITS.includes(unit)) return;
+      if (!currentResult.week[selectedDay].sessions.some((s) => s.exercises.some((e) => e.id === exerciseId))) return;
       const date = dayDate(selectedDay);
-      const draft = loggedDay(selectedDay) ? null : draftFor(date); // a saved day has no draft to convert
-      const converted = draft && Object.values(draft).filter((typed) => {
-        const raw = typed && typed.weight != null ? String(typed.weight).trim() : '';
-        const n = Number(raw);
-        if (raw === '' || !Number.isFinite(n)) return false;
-        typed.weight = String(roundUnit(H.fromLb(H.toLb(n, old), unit)));
-        return true;
-      }).length;
-      try {
-        if (converted) historyStore.saveDraft(workoutProfile, date, draft);
-        historyStore.saveUnit(workoutProfile, unit);
-      } catch (_) { /* kept in memory while the page is open */ }
+      const draft = draftFor(date);
+      const typed = draft[exerciseId];
+      const old = weightUnit(typed);
+      if (unit === old) return;
+      const next = { ...typed, unit };
+      const raw = String(typed?.weight ?? '').trim();
+      if (raw && Number.isFinite(Number(raw))) {
+        next.weight = String(roundUnit(H.fromLb(H.toLb(Number(raw), old), unit)));
+      }
+      draft[exerciseId] = next;
+      try { historyStore.saveDraft(workoutProfile, date, draft); } catch (_) { /* kept in memory while the page is open */ }
       logError = '';
       renderResult(currentResult);
-      $('week').querySelector?.(`[data-weight-unit="${unit}"]`)?.focus();
+      $('week').querySelector?.(`[data-unit-exercise="${CSS.escape(exerciseId)}"][data-weight-unit="${unit}"]`)?.focus();
     }
 
     $('week').addEventListener('click', (event) => {
       const unitButton = event.target.closest('[data-weight-unit]');
-      if (unitButton) { setWeightUnit(unitButton.dataset.weightUnit); return; }
+      if (unitButton) { setWeightUnit(unitButton.dataset.unitExercise, unitButton.dataset.weightUnit); return; }
+      const swap = event.target.closest('[data-swap-toggle]');
+      if (swap) {
+        const options = $(swap.dataset.swapToggle);
+        options.hidden = !options.hidden;
+        swap.setAttribute('aria-expanded', String(!options.hidden));
+        if (!options.hidden) {
+          const picker = options.querySelector('select');
+          picker?.focus();
+          try { picker?.showPicker?.(); } catch (_) { /* the revealed select can still be opened directly */ }
+        }
+        return;
+      }
       const save = event.target.closest('[data-save-day]');
       if (save) { saveLoggedDay(Number(save.dataset.saveDay)); return; }
       const remove = event.target.closest('[data-remove]');

@@ -260,18 +260,54 @@ test('the planner opens on a date preview with separate start and edit actions',
   assert.equal(page.week(), ''); // no board on a rest day
 });
 
-test('log view excludes editing and returning to the same day keeps the draft', () => {
+test('log view allows swapping and adding while keeping drafts tied to the original exercises', () => {
   const page = loadPlanner();
+  page.click('mode-modify');
+  changeType(page, 4, 'push');
+  page.click('day-done');
   page.click('mode-log');
   assert.equal(page.days(), 1);
   assert.equal(page.el('changes-card').hidden, true);
-  assert.doesNotMatch(page.week(), /data-swap-day|data-add-day|data-remove|data-type-day/);
+  assert.match(page.week(), /data-swap-day="4"/);
+  assert.match(page.week(), /<h3>Barbell Bench Press<\/h3><button[^>]*data-swap-toggle="swap-4-0-0"[^>]*aria-expanded="false"/);
+  assert.match(page.week(), /id="swap-4-0-0" class="swap-options" hidden/);
+  const options = page.el('swap-4-0-0');
+  options.hidden = true;
+  options.querySelector = () => ({ focus() {} });
+  const toggle = page.el('swap-button');
+  toggle.dataset = { swapToggle: 'swap-4-0-0' };
+  const clickSwap = () => page.el('week').listeners.click({ target: {
+    closest: (selector) => selector === '[data-swap-toggle]' ? toggle : null } });
+  clickSwap();
+  assert.equal(options.hidden, false);
+  assert.equal(toggle.attributes['aria-expanded'], 'true');
+  clickSwap();
+  assert.equal(options.hidden, true);
+  assert.match(page.week(), /data-add-day="4"/);
+  assert.doesNotMatch(page.week(), /data-remove|data-type-day/);
   assert.match(page.week(), /class="info-btn"/);
-  const [exercise] = fridayExercises(page);
-  const choice = require('../docs/app/coach.js').exerciseAlternatives(exercise.id, 'full')[0];
-  page.swap(4, 0, choice.id);
-  assert.equal(fridayExercises(page)[0].id, exercise.id);
+  const [exercise, retained] = fridayExercises(page);
+  const catalog = require('../docs/app/exercises.js').EXERCISES;
+  const replacement = catalog.find((e) => e.name === 'Back Squat');
+  const added = catalog.find((e) => e.name === 'Pull-Up');
+  const menu = page.week().match(/data-swap-exercise="0"[^>]*>([\s\S]*?)<\/select>/)[1];
+  assert.match(menu, /label="Fits Push"[\s\S]*?<\/optgroup>\s*<optgroup label="Other exercises">[\s\S]*?Back Squat/);
+  assert.match(menu.split('</optgroup>')[0], /Incline/);
+  assert.doesNotMatch(menu.split('</optgroup>')[0], /Back Squat|Pull-Up/);
+  assert.ok(!menu.includes(`value="${retained.id}"`));
   page.type(exercise.id, 'reps', '8');
+  page.type(retained.id, 'reps', '12');
+  page.swap(4, 0, retained.id);
+  assert.equal(fridayExercises(page)[0].id, exercise.id);
+  page.swap(4, 0, replacement.id);
+  page.add(4, added.id);
+  page.remove(4, 1);
+  assert.equal(fridayExercises(page)[0].id, replacement.id);
+  assert.equal(fridayExercises(page)[1].id, retained.id);
+  assert.equal(fridayExercises(page).at(-1).id, added.id);
+  assert.doesNotMatch(page.week(), /value="8"/);
+  assert.match(page.week(), /value="12"/);
+  page.swap(4, 0, exercise.id);
   page.documentListeners.visibilitychange();
   page.click('day-back');
   assert.match(page.el('day-tag').textContent, /Friday/);
@@ -281,6 +317,8 @@ test('log view excludes editing and returning to the same day keeps the draft', 
   page.click('day-done');
   page.click('mode-log');
   assert.match(page.week(), /value="8"/);
+  page.save(4);
+  assert.doesNotMatch(page.week(), /data-swap-day|data-add-day/);
 });
 
 test('logging shows Sets, Reps and Weight boxes with "–" the first time, and a Save button', () => {
@@ -495,38 +533,41 @@ test('saved workout text from storage is shown as text, never run as HTML', () =
 });
 
 // Pressing lb or kg on the logging screen.
-const pressUnit = (page, unit) => page.el('week').listeners.click({ target: {
-  closest: (selector) => (selector === '[data-weight-unit]' ? { dataset: { weightUnit: unit } } : null) } });
+const pressUnit = (page, unit, id) => page.el('week').listeners.click({ target: {
+  closest: (selector) => (selector === '[data-weight-unit]' ? { dataset: { weightUnit: unit, unitExercise: id } } : null) } });
 
-test('lb/kg switch converts typed weights, saves in lb, shows both units and is remembered', () => {
+test('each exercise keeps its draft unit across reloads and mixed units save in lb', () => {
   const page = loadPlanner();
   page.click('mode-log');
   const id = fridayExercises(page)[0].id;
+  const second = fridayExercises(page)[1].id;
   assert.match(page.week(), /Weight \(lb\)/);
   assert.match(page.week(), /data-weight-unit="lb"[^>]*aria-pressed="true"/);
   page.type(id, 'reps', '5');
   page.type(id, 'weight', '100');
+  page.type(second, 'reps', '8');
+  page.type(second, 'weight', '75');
   const draft = () => JSON.parse(page.data.get(`flexweek:draft:a:${FRIDAY}`))[id];
 
-  pressUnit(page, 'kg');
+  pressUnit(page, 'kg', id);
   assert.match(page.week(), /Weight \(kg\)/);
   assert.match(page.week(), /data-weight-unit="kg"[^>]*aria-pressed="true"/);
   assert.equal(draft().weight, '45.36', 'the typed 100 lb is now shown in kg');
-  assert.equal(page.data.get('flexweek:weightUnit:a'), 'kg');
-  pressUnit(page, 'lb');
+  assert.deepEqual(JSON.parse(page.data.get(`flexweek:draft:a:${FRIDAY}`))[second], { reps: '8', weight: '75', unit: 'lb' });
+  pressUnit(page, 'lb', id);
   assert.equal(draft().weight, '100', 'and back without drifting');
 
-  pressUnit(page, 'kg');
-  page.save(4);
-  const saved = history(page).days[FRIDAY].exercises[0];
-  assert.ok(Math.abs(saved.weight - 100) < 0.01, `saved in lb: ${saved.weight}`);
-  assert.match(page.week(), /45\.4 kg \(100 lb\)/);
-
+  pressUnit(page, 'kg', id);
   const reopened = loadPlanner(page.data);
   reopened.click('mode-log');
   assert.match(reopened.week(), /data-weight-unit="kg"[^>]*aria-pressed="true"/, 'the choice is remembered');
-  pressUnit(reopened, 'lb'); // on the saved day: only the display changes
+  assert.match(reopened.week(), /data-weight-unit="lb"[^>]*aria-pressed="true"/);
+  reopened.save(4);
+  const [saved, savedSecond] = history(reopened).days[FRIDAY].exercises;
+  assert.ok(Math.abs(saved.weight - 100) < 0.01, `saved in lb: ${saved.weight}`);
+  assert.equal(savedSecond.weight, 75);
   assert.match(reopened.week(), /100 lb \(45\.4 kg\)/);
+  assert.doesNotMatch(reopened.week(), /data-unit-exercise/);
   assert.equal(reopened.data.has(`flexweek:draft:a:${FRIDAY}`), false, 'no draft is written for a saved day');
 });
 

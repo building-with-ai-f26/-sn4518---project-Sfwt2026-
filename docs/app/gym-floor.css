@@ -122,11 +122,14 @@ input { caret-color: var(--accent); }
 .gym-lift-heading .info-btn { width: 32px; height: 32px; flex: 0 0 32px; margin: 0; }
 .last-result { margin: 4px 0 10px; color: var(--muted); }
 /* lb/kg switch (logging screen and the History popup): the chosen unit is filled orange. */
-.log-unit-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
-.log-unit-row .hint { margin: 0; }
+.gym-lift-heading .swap-btn { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
+.swap-options { margin-top: 8px; }
+.exercise-weight { min-width: 0; }
 .unit-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; background: var(--bg); }
 .unit-switch button { min-width: 52px; min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 700; }
 .unit-switch button[aria-pressed="true"] { background: var(--accent); color: #20160f; }
+.exercise-unit { display: flex; max-width: 112px; margin-top: 4px; }
+.exercise-unit button { flex: 1; min-width: 0; min-height: 30px; padding: 0 3px; }
 #history-dialog-unit .unit-switch { margin: 0 0 10px; }
 .gym-lift .log-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 8px; }
 .gym-lift .log-box { gap: 4px; font-size: .875rem; font-weight: 600; }

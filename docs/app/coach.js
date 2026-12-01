@@ -430,14 +430,29 @@
     return CATALOG.EXERCISES.filter((e) => ids.has(e.id));
   }
 
-  function swapExercise(exercise, replacementId, equipment) {
-    const replacement = exerciseAlternatives(exercise.id, equipment).find((e) => e.id === replacementId);
+  function fitsSession(exercise, type) {
+    const group = groupOf(exercise);
+    if (!SESSION_TYPES[type]?.groups.includes(group)) return false;
+    const muscle = exercise.primaryMuscles[0];
+    if (type === 'push') return ['chest', 'triceps'].includes(muscle) || (muscle === 'shoulders' && exercise.force === 'push');
+    if (type === 'pull') return ['lats', 'middle back', 'traps', 'lower back', 'biceps', 'forearms'].includes(muscle) ||
+      (muscle === 'shoulders' && exercise.force === 'pull');
+    return true;
+  }
+
+  function swapExercise(exercise, replacementId, equipment, type) {
+    if (!exercise || exercise.id === replacementId) return null;
+    const alternatives = exerciseAlternatives(exercise.id, equipment);
+    const similar = alternatives.find((e) => e.id === replacementId);
+    const replacement = similar || (type && addableExercises(equipment).find((e) => e.id === replacementId));
     if (!replacement) return null;
     return {
       ...exercise,
       id: replacement.id,
       name: replacement.name,
-      swapReason: 'Swapped ' + exercise.name + ' for ' + replacement.name + ': your choice, with the same primary muscle and movement type.',
+      group: groupOf(replacement),
+      swapReason: 'Swapped ' + exercise.name + ' for ' + replacement.name + ': your choice' +
+        (similar ? ', with the same primary muscle and movement type.' : '.'),
     };
   }
 
@@ -454,7 +469,7 @@
     return { id: e.id, name: e.name, group: groupOf(e), sets: BASE_SETS, addReason: 'Added by you.' };
   }
 
-  const api = { adjustWeek, exerciseAlternatives, swapExercise, addableExercises, addExercise, DAYS, SESSION_TYPES, ACTIVITIES, EQUIPMENT };
+  const api = { adjustWeek, exerciseAlternatives, fitsSession, swapExercise, addableExercises, addExercise, DAYS, SESSION_TYPES, ACTIVITIES, EQUIPMENT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.FlexWeek = api;
 })(this);
