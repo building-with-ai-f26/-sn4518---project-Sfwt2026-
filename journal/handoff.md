@@ -1,5 +1,130 @@
 # Agent handoff log
 
+## 2026-12-01 — Codex added yellow Back buttons to the editors
+
+- Edit Profile, Adjust Current Week, and Edit Base Workout now use the same yellow Back button beside the title. Existing cancel handlers and onboarding visibility rules still apply. All 186 tests passed. Changes are local and ready for Build 4 review.
+
+## 2026-12-01 — Codex moved Back buttons to the screen titles
+
+- The workout screen and Workout History now place a yellow Back button beside the title. The same navigation handlers and visibility conditions are used.
+- All 186 tests passed. Checked both title rows at phone and desktop widths in local previews. Changes are ready for the Build 4 review.
+
+## 2026-12-01 — Codex added per-exercise history
+
+- A line-chart button beside exercise info opens a dialog with weight over time and every saved log for the selected exercise. The chart uses the profile's preferred unit and the table shows both lb and kg. Dates, values, and the plot are protected in session replay.
+- All 186 tests passed. Reviewed the dialog at 390 px and 1280 px with sample logs. The change is local and pending the Build 4 review.
+
+## 2026-12-01 — Codex refined swaps and weight units during logging
+
+- The circular-arrows button next to each exercise title opens its swap picker. Each weight field now has an independent lb/kg toggle. Units persist with workout drafts, and mixed-unit logs still save in lb. History keeps its display toggle.
+- All 185 tests passed. Reviewed the collapsed and revealed controls in the local logging screen at 390 px and 1280 px. Changes are local for the Build 4 review.
+
+## 2026-12-01 — Codex restored exercise changes during workout logging
+
+- The active workout now offers Swap exercise on each lift and Add exercise before Save Logged Day. Swap options prioritize the workout category, then offer other equipment-compatible exercises. Duplicate exercises are blocked and draft numbers stay tied to exercise IDs. Saved days stay locked.
+- All 185 tests passed. Reviewed the logging screen with a sample Push workout at 390 px and 1280 px. Local changes are ready for the remaining Build 4 review and write-up before the PR.
+
+## 2026-12-01 — Codex caught up on Build 4
+
+- Verified `signup-messages` at `6043187` and reran all 185 tests successfully. No app changes. The Build 4 section still has placeholders. Next steps are the remaining fixes, Track B write-up and actual hours/spend, then the PR, Pages checks, and submission. Icerynk MCP sign-in is still blocked.
+
+## 2026-12-01 — Icerynk MCP login blocked
+
+- Codex failed during OAuth discovery. The public metadata URL returned JSON, but a direct request to the MCP endpoint returned a `401` with a response body curl could not decode. Sign-in is pending an endpoint fix or another official login method.
+
+## 2026-12-01 — Codex added the Icerynk MCP server
+
+- Registered `icerynk` in the user's global Codex configuration and verified the saved URL. Connection and login were outside this request.
+
+## 2026-12-01 (evening) — Claude Code: Build 4 fixes done on `signup-messages`; handing to Codex (start here)
+
+- **Deadline:** Build 4 is due **Dec 2 at noon ET** (grace pass), and the pod check-in at the same time. The user is continuing with more fixes in Codex **before** the PR, so nothing is pushed yet.
+- **Branch `signup-messages` (local only, 7 commits on top of `main` at `6f8650f`). All 185 tests pass:**
+  1. `752f32d` Clearer sign-up error messages (email limit, unconfirmed email, wrong password → "Tap Create account"); **AGENTS.md rule 9**.
+  2. `be2eb1c` Sign-up before/after replay screenshots in `docs/evidence/`.
+  3. `1518348` Docs: Confirm email is off and why. New "Open sign-ups" known risk in SECURITY.md, and a Dec 1 update in the product page's Build 4 log.
+  4. `14dd04f` SECURITY.md: the Build 3 audit sits under its own heading (it had run into the "Test accounts" risk).
+  5. `f53e545` **Base workout editor**: all 7 days Mon→Sun, with a circle to turn a day on (dropdown only on training days, rest days faded); "Your usual week" renamed to "Set up your base workout" / "Edit base workout". Tester complaint: no weekend days, rows out of order. Before/after images: `docs/evidence/build4-base-workout-{before,after}.png`.
+  6. `a61a0ef` **lb/kg switch**: on the logging screen, on saved days and in the History popup. Weights are still saved in lb. The unit defaults to the profile's units and is remembered as `flexweek:weightUnit:<id>`. Saved weights show both units ("132.3 lb (60 kg)"). The History charts are unchanged on purpose: they only count workouts. Image: `docs/evidence/lb-kg-switch-phone.png`.
+- **Track B evidence for the product page:**
+  - **Testers:** 5 people; 3 got in (2 on their own devices, 1 on the user's computer while the user was signed in) and 2 couldn't.
+  - **Supabase Auth logs:** (a) Nov 29 8:48 PM ET and (b) Nov 30 10:30 AM ET, two testers were refused at sign-in until they clicked the email link ("Something went wrong" in the app), then got in. (c) Nov 30 3:46–3:49 PM ET, one tester hit the hourly email limit and never got in. One more tester got a 404 before the app loaded; the cause is unknown.
+  - **Fix 1, sign-up:** Confirm email turned off (Dec 1) plus the clearer messages. Phone check passed: account created Dec 1 at 1:31:32 PM ET, confirmed instantly, signed back in at 1:32:29 PM.
+  - **Fix 2:** the base workout editor. **Fix 3:** the lb/kg switch.
+  - **PostHog private replay links** (only open for project members): before https://us.posthog.com/project/722878/replay/01a22e37-cda4-7845-a154-f1678b7e03b2?t=10 · after https://us.posthog.com/project/722878/replay/01a232df-72b2-70c6-b9b4-10718e9ff327?t=52. The IDs in PostHog's recordings list are person IDs, not replay IDs; get replay links from Share → Share private link.
+- **How screens were checked without a real sign-in:** a scratch copy of `docs/app` where the supabase-js CDN tag is replaced by an in-memory fake signed-in client and the PostHog snippet is removed. It's served on 127.0.0.1:8790, with a 390 px iframe page for phone width. Nothing is committed for this.
+- **Still open, in order:**
+  1. The user's remaining fixes (in Codex).
+  2. Fill the Build 4 section of `docs/index.html`: Track B, the testers, fixes with before/after, PRD v4 changes, and the log. **The user still has to give their hours and spend.**
+  3. Push, open the PR, merge, and check the live site on a phone.
+  4. The user hands in the product page URL on Icerynk with a note (Track B, live app URL, repo link, 2–3 sentences) and a replay screenshot.
+- **Don't:**
+  - Don't re-enable Confirm email without custom SMTP.
+  - Don't add any AI or paid API without rule 9.
+  - Don't claim Supabase's free email reaches team addresses only (the confirmed tester accounts disprove it).
+
+## 2026-12-01 — Claude Code: Build 4 late hand-in, open signups, sign-in messages
+
+- **Deadlines (from Icerynk, which Claude Code can read):** Build 4 is handed in late with the 48-hour grace pass, **due Dec 2 at noon**; the pod check-in is also due Dec 2 at noon. Build 5 is due Dec 7 at noon (a cloud app a stranger can use unaided, a rollback check, a 2-minute video, the final PRD). Demo Day is Dec 8. The Sponsor Memo is due Dec 14. Demo Day and the memo can't be late. The full Build 5 page isn't posted yet. The course doesn't require or provide a domain and doesn't recommend an email provider (the Week 5 slides and the syllabus were checked).
+- **Testers (from the user):** 5 people tested; 2 got in and 3 could not. One tester used the user's computer while the user was signed in, so that tester has no separate replay. The earlier "four people" note counted devices.
+- **What the Supabase Auth logs show (read-only, checked Dec 1):** Confirm email was off for the first two accounts (Nov 28 6:41 PM and Nov 29 1:10 AM ET: confirmed the same second, no email sent). That's why the user remembers getting in without clicking. From Nov 29 2:13 AM it was on. (1) Nov 29, 8:48 PM ET: a tester signed up, was refused at sign-in with `email_not_confirmed`, which the app showed as "Something went wrong," then pressed Create account 3 more times and got 429s. They clicked the email link 2 minutes later and got in. (2) Nov 30, 10:30 AM ET: the same pattern, in after about 1 minute. (3) Nov 30, 3:46–3:49 PM ET (the PostHog replay): tried Sign in with no account, tried a made-up address (Supabase answered `email_address_invalid`), then hit the hourly email limit (`over_email_send_rate_limit`) 3 times and never got in. The other blocked testers left no Auth log in Nov 29 12:00Z – Dec 1 12:00Z, so they may never have reached Supabase. **The user turned off Confirm email on Dec 1.** Phone check passed: a new account was created on Dec 1 at 1:31:32 PM ET, confirmed the same second with no email sent, and signed back in at 1:32:29 PM. Repeated wrong passwords also behaved correctly. One blocked tester got a 404 before the app ever loaded; the cause is unknown and the user has no more details. Do not claim the free email reaches only team addresses: confirmed tester accounts disprove it here.
+- **New AGENTS.md rule 9:** stop and flag before adding any AI or paid API. Signups are now open, so the key needs to stay on a server, a spending cap, a per-account limit enforced on the server, and signup protection.
+- **Branch `signup-messages` (not committed yet):** `docs/app/account.js`. The email-limit error no longer says "wait a minute," a wrong password now adds "New to FlexWeek? Tap Create account instead.", and `email_not_confirmed` gets its own message. Tests updated; all 175 pass.
+- **Next:** push `signup-messages` and open the PR when the user says so (committed locally on Dec 1). After that comes the third Track B fix (the user will bring it). Then write the Build 4 section of `docs/index.html` (track, testers, the three fixes with before and after, PRD v4, cost and hours) and hand it in on Icerynk before Dec 2 at noon.
+
+## 2026-12-01 — Codex: trial signup investigation and Build 5 email setup questions
+
+This entry consolidates the investigation and supersedes earlier notes that treated the PostHog summary as proof of a sign-in rate limit.
+
+### What happened in the first trial
+
+- On Nov 30 at 20:48:39 UTC, Supabase Auth recorded a password sign-in failure with HTTP 400 and `invalid_credentials`. The error does not tell us whether the account was missing or the credentials were wrong.
+- The PostHog recording started at 20:48:58 UTC, 19 seconds after the password failure. Its generated summary describes a click at 00:07, the message “Too many tries. Wait a minute and try again.” at 00:08, and the tester remaining on the account screen until the session ended. The summary called the action Sign in. The user inspected the recording's Network panel and supplied `/auth/v1/signup`, `429 Too Many Requests`, and 255 ms. At 20:49:07 UTC, nine seconds into the recording, Supabase Auth logged `over_email_send_rate_limit`. The matching request was for account creation, and the project had hit its confirmation-email sending limit.
+- The user confirmed both attempts were from the same tester, based on only four people trying FlexWeek and none testing at the same time. The working trial account is therefore that the tester tried signing in, then tried creating an account and was blocked again. The identity link comes from the user and was not independently established from log metadata. The earlier password attempt happened before the replay began.
+- The Dec 1 11:29:34 a.m. EST entries initially looked like a successful sign-in. The Auth request actually had `grant_type=refresh_token` and HTTP 200, alongside a separate `Login` entry. That shows a session refresh and does not establish the outcome of the Nov 30 trial.
+
+### Email setup and the user's open questions
+
+- The user checked the FlexWeek Supabase dashboard and said **Enable custom SMTP** is off. Supabase's built-in email service is therefore the default sender for signup confirmation emails. Supabase documents a project-wide limit of two Auth emails per hour for its built-in service and delivery restricted to project team addresses. The app currently shows the same generic one-minute retry message for request and email rate-limit errors. See [Supabase Auth email setup](https://supabase.com/docs/guides/auth/auth-smtp) and [Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits).
+- The user asked how apps normally avoid that limit and wanted the jargon explained in plain language. Supabase can still manage accounts and create confirmation links. Connecting an email provider gives Supabase a service to deliver those links to inboxes. Resend is one option with a [Supabase integration](https://supabase.com/partners/resend). Sending to testers through Resend requires a [verified domain the user can control](https://resend.com/docs/dashboard/domains/introduction), meaning a name such as `example.com` that they can prove they manage. The app can keep its GitHub Pages URL while the email comes from a separate domain.
+- The user does not think they control a domain and suspects the domain decision may be part of **Build 5: Ship.installer**. They want to know whether Icerynk requires or provides a domain and whether the course recommends a specific email provider or setup. The [public course checklist](https://github.com/building-with-ai-f26) lists a live cloud app, a rollback check, a two-minute video, and the final PRD for Build 5. It does not list a custom domain in that summary. An attempt to open [Icerynk](https://www.icerynk.com/) redirected to sign-in. The full assignment, any course-provided domain, any provider recommendation, and whether the user already controls a suitable domain remain unverified.
+
+### Next step for Claude
+
+- Check the signed-in Icerynk Build 5 deployment instructions, or review the relevant excerpt if access requires the user. Resolve the course's hosting, domain, and email expectations before choosing a provider or spending money. Resend is a technical option identified by Codex. No course endorsement was verified.
+- Once the user chooses an email setup, verify one live signup from a fresh email address outside the Supabase team. Confirm the email arrives and its link works, then verify sign-in and onboarding. After that, rerun the blocked trial. A separate app improvement would give the email-limit error its own message without promising a retry time the app cannot guarantee.
+- This session changed only the handoff journal. No app code, Supabase settings, PostHog settings, or email provider were changed. No live end-to-end signup was tested and no purchase was made. The handoff is saved locally and uncommitted on `adjust-current-week`. Claude can continue from the same workspace.
+
+## 2026-12-01 — Codex: matched first trial replay to signup rate limit
+
+- The Nov 30 PostHog recording started at 20:48:58 UTC. Its Network panel shows `/auth/v1/signup` returned 429. Supabase logged `over_email_send_rate_limit` at 20:49:07 UTC, nine seconds into the recording. This verifies that account creation was blocked by the confirmation email send limit and corrects the AI summary's attribution to Sign in.
+- Supabase also logged `invalid_credentials` at 20:48:39 UTC, 19 seconds before the replay started. Whether that attempt belongs to this tester remains open. No app or project settings changed.
+
+## 2026-12-01 — Codex: PostHog first-attempt failure
+
+- The supplied PostHog summary reports that the tester clicked Sign in at 00:07, saw the rate-limit message at 00:08, and stayed on the login screen without retrying. Record as a first-attempt failure in the trial. The summary attributes HTTP 429 to auth, but the request has not been independently matched. Both request and email rate-limit codes produce the same app message.
+- Next: use the replay's absolute timestamp and request path to identify the matching 429 and its error code.
+
+## 2026-12-01 — Codex: first trial sign-in evidence
+
+- Auth logs at 11:29:34 a.m. EST show HTTP 200 with `grant_type=refresh_token` and a separate `Login` entry. From 10:29 to 11:45 a.m. EST, the Auth query returned only these entries. The 200 shows a refresh succeeded. The result of the tester's first password submission and what the app displayed remain unverified.
+- Next: align the first Sign in click and the screen afterward in PostHog with the Auth timeline. App and project settings were not changed.
+
+## 2026-12-01 — Codex: confirmed signup email rate limit
+
+- Supabase plugin connected to FlexWeek. Read-only logs for Nov 30, 20:48–20:51 UTC show a password sign-in with invalid credentials at 20:48:39, then signup HTTP 200 and signup HTTP 429 at 20:49:07. The 429 Auth code is `over_email_send_rate_limit`. This corrects the replay summary's attribution of the 429 to sign-in. Tester identity across requests is unverified.
+- App and project settings were not changed. Next: improve email-limit and confirmation messages, and check the project's mail configuration before proposing a delivery change.
+
+## 2026-12-01 — Codex: signup retry investigation
+
+- User asked to pause PostHog and investigate signup without app code changes. Both auth buttons re-enable when a request returns, including after an incorrect password. Signup uses email, and pending confirmation and email rate limits can make a retry look blocked. The screen has no resend control and gives generic feedback for unconfirmed sign-in.
+- All 27 account and sign-in tests passed with mock auth. Live tester failures remain unverified. Next: check Supabase Auth logs around the affected attempts before implementing a fix.
+
+## 2026-12-01 — Codex: user feedback and PostHog catch-up
+
+- Current checkout `adjust-current-week` is at `60d3221`, matching the local tracking ref. All 173 tests passed. GitHub CLI returned 401, so PR and deployment status remain unverified.
+- Reviewed Build 4 Track B and the app's PostHog setup. Pageviews and masked replay are configured, with click/form autocapture off. Use tester replays and feedback to document friction and verify fixes. User feedback and replay evidence are pending.
+
 ## 2026-11-29 — Codex: publication checkpoint
 
 - Logged the current-week editor and workout history improvements on the product page. The Build 4 testing evidence fields remain open.

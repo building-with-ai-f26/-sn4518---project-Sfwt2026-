@@ -145,7 +145,7 @@ test('Adjust current week opens the dated editor and saves through the planner',
   page.el('adjust-week').listeners.click();
   assert.deepEqual(page.visible(), ['week']);
   assert.equal(page.el('week-title').textContent, 'Adjust current week');
-  assert.equal(page.el('wk-count-field').hidden, true);
+  assert.equal(page.el('wk-count-note').hidden, true);
   assert.equal((page.el('wk-rows').innerHTML.match(/data-adjust-day/g) || []).length, 7);
   const change = (day, value) => page.el('wk-rows').listeners.change({ target: { dataset: { adjustDay: String(day) }, value } });
   change(0, '');
@@ -155,8 +155,73 @@ test('Adjust current week opens the dated editor and saves through the planner',
   assert.match(page.el('workout-day').innerHTML, /data-pick-day="1"[^>]*class="scheduled"[^>]*>\s*<span>Tue \d+<\/span><small>Legs/);
   assert.match(page.el('plan').innerHTML, /Mon.*Upper/);
   page.el('edit-week').listeners.click();
-  assert.equal(page.el('wk-count-field').hidden, false);
+  assert.equal(page.el('wk-count-note').hidden, false);
   assert.equal(page.el('week-save').textContent, 'Save base workout');
+});
+
+test('Edit base workout lists all seven days in order; tapping a day turns it on or off', async () => {
+  const seeded = memStorage();
+  const id = seedProfile(seeded); // base week: Upper on Monday only
+  const rows = new Map([...seeded.data].map(([key, value]) => [key, JSON.parse(value)]));
+  rows.set('flexweek:current', id);
+  const page = await loadPage({ supabase: fakeSupabase({ user: { id: 'u1' }, rows }) });
+  assert.deepEqual(page.visible(), ['main']);
+  page.el('edit-week').listeners.click();
+  assert.deepEqual(page.visible(), ['week']);
+  assert.equal(page.el('week-title').textContent, 'Edit base workout');
+  const html = () => page.el('wk-rows').innerHTML;
+  // Every day, Monday first and Sunday last, weekends included.
+  const days = [...html().matchAll(/data-base-toggle="(\d)"/g)].map((m) => Number(m[1]));
+  assert.deepEqual(days, [0, 1, 2, 3, 4, 5, 6]);
+  assert.match(html(), /Sat<\/button>/);
+  assert.match(html(), /Sun<\/button>/);
+  // Only training days get a dropdown; rest days have none.
+  assert.equal((html().match(/data-base-day=/g) || []).length, 1);
+  assert.equal((html().match(/Rest day</g) || []).length, 6);
+  assert.equal(page.el('wk-count-note').textContent, '1 training day');
+
+  const tap = (day) => page.el('wk-rows').listeners.click({ target: { dataset: { baseToggle: String(day) } } });
+  tap(5); // Saturday on
+  assert.match(html(), /data-base-day="5"/);
+  page.el('wk-rows').listeners.change({ target: { dataset: { baseDay: '5' }, value: 'legs' } });
+  tap(0); // Monday off
+  assert.doesNotMatch(html(), /data-base-day="0"/);
+  assert.equal(page.el('wk-count-note').textContent, '1 training day');
+  tap(0); // Monday back on keeps its last type
+  assert.match(html(), /data-base-day="0"[^>]*>[^]*?value="upper" selected/);
+  tap(0); // and off again
+  page.el('week-form').listeners.submit({ preventDefault() {} });
+  assert.deepEqual(page.visible(), ['main']);
+  assert.deepEqual(page.plans.at(-1).week, [{ type: 'legs', day: 5 }]);
+});
+
+test('the base workout cannot be saved with every day on rest', async () => {
+  const seeded = memStorage();
+  const id = seedProfile(seeded);
+  const rows = new Map([...seeded.data].map(([key, value]) => [key, JSON.parse(value)]));
+  rows.set('flexweek:current', id);
+  const page = await loadPage({ supabase: fakeSupabase({ user: { id: 'u1' }, rows }) });
+  page.el('edit-week').listeners.click();
+  page.el('wk-rows').listeners.click({ target: { dataset: { baseToggle: '0' } } });
+  assert.match(page.el('wk-count-note').textContent, /No training days yet/);
+  const before = page.plans.length;
+  page.el('week-form').listeners.submit({ preventDefault() {} });
+  assert.deepEqual(page.visible(), ['week']);
+  assert.match(page.el('wk-errors').innerHTML, /at least one day/);
+  assert.equal(page.plans.length, before, 'nothing saved');
+});
+
+test('a new person sets up the base workout starting from Mon, Wed and Fri', async () => {
+  const seeded = memStorage();
+  const rec = P.createStore(seeded).saveProfile(P.validateProfile(VALID).profile); // profile, no base week yet
+  const rows = new Map([...seeded.data].map(([key, value]) => [key, JSON.parse(value)]));
+  rows.set('flexweek:current', rec.id);
+  const page = await loadPage({ supabase: fakeSupabase({ user: { id: 'u1' }, rows }) });
+  assert.deepEqual(page.visible(), ['week']);
+  assert.equal(page.el('week-title').textContent, 'Set up your base workout');
+  const on = [...page.el('wk-rows').innerHTML.matchAll(/data-base-day="(\d)"/g)].map((m) => Number(m[1]));
+  assert.deepEqual(on, [0, 2, 4]);
+  assert.equal(page.el('wk-count-note').textContent, '3 training days');
 });
 
 test('signing in loads the account and opens the planner with the account\'s data', async () => {

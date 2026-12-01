@@ -86,6 +86,15 @@ input { caret-color: var(--accent); }
 .below-hero .week-strip-key { color: var(--muted); }
 .week-adjust-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .week-adjust-row select { width: 100%; min-height: 44px; }
+/* Base workout editor: every day Mon→Sun. Orange circle = training day; rest days are faded, with no dropdown. */
+.base-day-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 44px; }
+.base-day-row select { width: 100%; min-height: 44px; }
+.base-day-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 7px 10px; font-weight: 700; text-align: left; }
+.base-day-toggle .dot { flex: none; width: 18px; height: 18px; border: 2px solid var(--accent); border-radius: 50%; background: var(--accent); }
+.base-day-row.off .base-day-toggle { color: var(--muted); font-weight: 500; opacity: .7; }
+.base-day-row.off .base-day-toggle .dot { border-color: var(--muted); background: transparent; }
+.base-day-row.off .base-day-toggle:hover { opacity: 1; }
+.base-rest { color: var(--muted); font-size: .875rem; opacity: .7; padding-left: 4px; }
 .base-list { display: grid; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
 .base-list li { display: flex; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .base-list-day { min-width: 2.6rem; color: var(--text); font-weight: 850; }
@@ -111,7 +120,29 @@ input { caret-color: var(--accent); }
 .gym-lift-heading { display: flex; align-items: center; gap: 10px; }
 .gym-lift-heading h3 { margin: 0; font-size: clamp(1.24rem, 3vw, 1.65rem); letter-spacing: -.02em; }
 .gym-lift-heading .info-btn { width: 32px; height: 32px; flex: 0 0 32px; margin: 0; }
+.exercise-history-btn { display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; padding: 0; vertical-align: middle; }
+.day-edit-exercise .exercise-history-btn { margin-inline: 4px; }
+.exercise-weight-chart { margin: 12px 0 18px; }
+.exercise-weight-chart figcaption { margin-bottom: 8px; font-weight: 700; }
+.exercise-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; color: var(--muted); font-size: .8rem; }
+.exercise-plot canvas { display: block; width: 100%; height: auto; }
+.exercise-plot-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+.exercise-plot-dates { grid-column: 2; display: flex; justify-content: space-between; }
+.exercise-plot-dates time:only-child { margin-inline: auto; }
+.exercise-log-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.exercise-log-table th, .exercise-log-table td { padding: 8px 4px; border-bottom: 1px solid var(--border); }
+.exercise-log-table th[scope="row"] { white-space: nowrap; font-weight: 400; }
 .last-result { margin: 4px 0 10px; color: var(--muted); }
+/* lb/kg switch (logging screen and the History popup): the chosen unit is filled orange. */
+.gym-lift-heading .swap-btn { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
+.swap-options { margin-top: 8px; }
+.exercise-weight { min-width: 0; }
+.unit-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; background: var(--bg); }
+.unit-switch button { min-width: 52px; min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 700; }
+.unit-switch button[aria-pressed="true"] { background: var(--accent); color: #20160f; }
+.exercise-unit { display: flex; max-width: 112px; margin-top: 4px; }
+.exercise-unit button { flex: 1; min-width: 0; min-height: 30px; padding: 0 3px; }
+#history-dialog-unit .unit-switch { margin: 0 0 10px; }
 .gym-lift .log-boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 8px; }
 .gym-lift .log-box { gap: 4px; font-size: .875rem; font-weight: 600; }
 .gym-lift .log-box input[type="number"] {
@@ -134,7 +165,11 @@ input { caret-color: var(--accent); }
 .section-head h2 { margin-bottom: 0; }
 .cta-label { margin: 0; color: var(--select); font-size: .875rem; font-weight: 700; }
 #day-title { font-size: clamp(1.5rem, 4vw, 2rem); }
-#day-back { margin-bottom: 14px; min-height: 44px; }
+.screen-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.screen-heading h2 { margin-bottom: 0; }
+.screen-back { flex: none; min-width: 64px; min-height: 44px; background: #ffe052; border-color: #ffe052; color: #1b1b1a; font-weight: 750; }
+.screen-back:hover { background: #ffed93; border-color: #ffed93; }
+.screen-back:focus-visible { outline-color: #ffe052; }
 #day-actions button, #day-done { min-height: 48px; }
 #day-actions[hidden] { display: none; }
 .day-exercises { margin-bottom: 0; }

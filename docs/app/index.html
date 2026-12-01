@@ -7,7 +7,7 @@
   <!-- PostHog -->
   <script>
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="Eh Rh Ph Oh Lh qh init yd bd dd fd Sd wc md xd ad Ed Ad Rd Pd Od Fd capture getExtension gr pd gd calculateEventProperties Ld register register_once register_for_session unregister unregister_for_session zd hd jd getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync Hd identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset Ud shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty qd Td createPersonProfile setInternalOrTestUser Bd Uh zh opt_in_capturing opt_out_capturing Hh has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing $d debug kc Ls getPageViewId captureTraceFeedback captureTraceMetric rd".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-    var REPLAY_MASK = '#who, #bmi, #picker-list, #history-list, #history-dialog-title, #history-dialog-type, #history-dialog-results, .logged-result, .last-result';
+    var REPLAY_MASK = '#who, #bmi, #picker-list, #history-list, #history-dialog-title, #history-dialog-type, #history-dialog-results, #exercise-history-title, #exercise-history-data, .logged-result, .last-result';
     posthog.init('phc_yWH2DYtbqwrPNAGoqva7mXUJ3eoKu2SEwmUWxZqP9yeE', {
         api_host: 'https://us.i.posthog.com',
         defaults: '2026-05-30',
@@ -110,7 +110,7 @@
     .remove-btn { margin-left: 8px; padding: 1px 7px; font-size: 12px; color: var(--muted); vertical-align: middle; white-space: nowrap; }
     .remove-btn:hover { color: #c0392b; border-color: #c0392b; }
     .add-row { margin: -4px 0 12px; }
-    .add-row select { width: 100%; max-width: 320px; }
+    .gym-lift select, .add-row select { width: 100%; max-width: 320px; min-height: 44px; }
     .logged-result { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; }
     .log-actions { margin-top: 4px; }
     /* Exercise info: an "i" in a circle beside each exercise name opens one shared bubble. */
@@ -241,7 +241,10 @@
     <!-- SCREEN: profile (first screen for a new user; also used to edit) -->
     <section id="screen-profile" class="profile-layout form-only" hidden>
       <div class="card" id="profile-details">
-      <h2 id="profile-title">About you</h2>
+      <div class="screen-heading">
+        <h2 id="profile-title">About you</h2>
+        <button id="profile-cancel" class="screen-back" type="button" hidden>Back</button>
+      </div>
       <p class="hint" style="margin:0 0 16px">Saved to your FlexWeek account.</p>
       <form id="profile-form" novalidate>
         <div class="field" data-field="nickname">
@@ -288,12 +291,14 @@
 
         <div class="actions">
           <button class="primary" type="submit">Save profile</button>
-          <button id="profile-cancel" type="button" hidden>Cancel</button>
         </div>
       </form>
       </div>
       <aside id="profile-history" class="card" aria-labelledby="history-title" hidden style="margin-top:0">
-        <h2 id="history-title">Workout History</h2>
+        <div class="screen-heading">
+          <h2 id="history-title">Workout History</h2>
+          <button id="history-back" class="screen-back" type="button" aria-label="Back to your week" hidden>Back</button>
+        </div>
         <p class="hint" style="margin:0 0 12px">Select a circled date to view the saved workout.</p>
         <div class="history-month-nav">
           <button id="history-prev-month" type="button" aria-label="Previous month">‹</button>
@@ -305,7 +310,6 @@
           <tbody id="history-list" class="ph-no-capture"></tbody>
         </table>
         <p id="history-empty" class="hint" aria-live="polite" hidden>No workouts logged this month.</p>
-        <div class="actions" id="history-actions" hidden><button id="history-back" type="button">Back to Your week</button></div>
       </aside>
       <div id="history-stats" class="history-stats" hidden>
         <section class="card" aria-labelledby="history-types-title">
@@ -332,21 +336,19 @@
 
     <!-- SCREEN: base week (onboarding step 2; also used to edit) -->
     <section id="screen-week" class="card narrow" hidden>
-      <h2 id="week-title">Your usual week</h2>
+      <div class="screen-heading">
+        <h2 id="week-title">Set up your base workout</h2>
+        <button id="week-cancel" class="screen-back" type="button" aria-label="Back to your week" hidden>Back</button>
+      </div>
       <p id="week-hint" class="hint" style="margin:0 0 16px"></p>
       <form id="week-form" novalidate>
-        <div id="wk-count-field" class="field">
-          <label class="label" for="wk-count">Training days per week</label>
-          <select id="wk-count"></select>
-        </div>
         <div class="field">
-          <span class="label">Sessions</span>
           <div id="wk-rows"></div>
+          <p id="wk-count-note" class="hint" aria-live="polite"></p>
         </div>
         <div id="wk-errors"></div>
         <div class="actions">
           <button id="week-save" class="primary" type="submit">Save base workout</button>
-          <button id="week-cancel" type="button" hidden>Cancel</button>
         </div>
       </form>
     </section>
@@ -366,9 +368,11 @@
          While logging or editing a day it becomes a plain card without the photo. -->
     <section class="day-hero" id="day-hero">
       <div class="hero-copy">
-        <button id="day-back" type="button" hidden>Back to your week</button>
         <p id="day-tag" class="hero-tag"></p>
-        <h2 id="day-title" tabindex="-1"></h2>
+        <div class="screen-heading">
+          <h2 id="day-title" tabindex="-1"></h2>
+          <button id="day-back" class="screen-back" type="button" aria-label="Back to your week" hidden>Back</button>
+        </div>
         <p id="day-meta" class="hero-meta"></p>
         <p id="workout-storage-error" class="error" role="alert" hidden></p>
         <div class="actions" id="day-actions">
@@ -400,7 +404,7 @@
           <button id="adjust-week" type="button">Adjust current week</button>
           <button id="edit-week" type="button">Edit base workout</button>
         </div>
-        <p class="hint" style="margin:12px 0 0">Your usual week. Editing it changes this week and every week after.</p>
+        <p class="hint" style="margin:12px 0 0">Your base workout plan. Editing it changes this week and every week after.</p>
       </div>
     </div>
   </section>
@@ -424,16 +428,25 @@
       <button id="history-dialog-close" type="button" autofocus>Close</button>
     </header>
     <p id="history-dialog-type"></p>
+    <div id="history-dialog-unit"></div>
     <div id="history-dialog-results"></div>
+  </dialog>
+
+  <dialog id="exercise-history" class="history-dialog" aria-labelledby="exercise-history-title">
+    <header>
+      <h2 id="exercise-history-title"></h2>
+      <button id="exercise-history-close" type="button" autofocus>Close</button>
+    </header>
+    <div id="exercise-history-data"></div>
   </dialog>
 
   <script src="exercises.js"></script>
   <script src="coach.js"></script>
   <script src="workoutweek.js"></script>
   <script src="wger.js"></script>
-  <script src="history.js?v=activity-charts"></script>
+  <script src="history.js?v=exercise-history"></script>
   <script>
-    const { adjustWeek, exerciseAlternatives, swapExercise, addableExercises, addExercise, DAYS, SESSION_TYPES, ACTIVITIES, EQUIPMENT } = window.FlexWeek;
+    const { adjustWeek, exerciseAlternatives, fitsSession, swapExercise, addableExercises, addExercise, DAYS, SESSION_TYPES, ACTIVITIES, EQUIPMENT } = window.FlexWeek;
     const NO_CHANGES = 'Your base plan already fits this week. No changes needed.';
     let currentResult = null;
     let resultEquipment = null;
@@ -448,6 +461,10 @@
     let historyStore = null;
     let drafts = {};
     let logError = ''; // why the last "Save Logged Day" failed, shown under the selected day
+    const roundUnit = (n) => Math.round(n * 100) / 100;
+    const weightUnit = (typed) => H.WEIGHT_UNITS.includes(typed?.unit) ? typed.unit : historyStore.preferredUnit(workoutProfile);
+    const unitSwitch = (unit, exercise) => `<div class="unit-switch exercise-unit" role="group" aria-label="Weight unit for ${esc(exercise.name)}">${H.WEIGHT_UNITS.map((u) =>
+      `<button type="button" data-weight-unit="${u}" data-unit-exercise="${esc(exercise.id)}" aria-pressed="${u === unit}">${u}</button>`).join('')}</div>`;
     const dayDate = (dayIndex) => H.dateOf(workoutRecord.week, dayIndex);
     const loggedDay = (dayIndex) => historyStore.loadDay(workoutProfile, dayDate(dayIndex));
     function draftFor(date) {
@@ -540,6 +557,7 @@
         const logged = loggedDay(dayIndex); // a saved day is final: no swaps, no new numbers
         const editable = !log && !logged && WW.canEdit(workoutRecord.week, selectedDay, dayIndex);
         const logging = log && !logged && w.sessions.length > 0; // show the boxes and the Save button
+        const canChangeExercises = editable || (logging && WW.canEdit(workoutRecord.week, selectedDay, dayIndex));
         const draft = logging ? draftFor(dayDate(dayIndex)) : null;
         if (logged) parts.push('<span class="chip logged">Logged ✓</span>');
         if (logging) parts.push('<p class="hint">Leave reps and weight blank or zero to skip an exercise.</p>');
@@ -560,9 +578,10 @@
         }
         // Adding: any exercise the equipment allows that isn't in this day yet, grouped by main muscle.
         const inDay = new Set(w.sessions.flatMap((s) => s.exercises.map((e) => e.id)));
+        const available = canChangeExercises ? addableExercises(resultEquipment).filter((e) => !inDay.has(e.id)) : [];
         const addMenu = (sessionIndex, s) => {
           const groups = new Map();
-          addableExercises(resultEquipment).filter((e) => !inDay.has(e.id)).forEach((e) => {
+          available.forEach((e) => {
             const muscle = e.primaryMuscles[0];
             if (!groups.has(muscle)) groups.set(muscle, []);
             groups.get(muscle).push(`<option value="${esc(e.id)}">${esc(e.name)}</option>`);
@@ -576,43 +595,58 @@
         if (editable && w.sessions.length) parts.push('<h3>Edit individual exercises</h3>');
         w.sessions.forEach((s, sessionIndex) => {
           if (w.sessions.length > 1) parts.push(`<span class="chip session">${esc(s.label)}</span>`);
+          const matching = available.filter((e) => fitsSession(e, s.type));
+          const other = available.filter((e) => !fitsSession(e, s.type));
           const exerciseRows = s.exercises.map((e, exerciseIndex) => {
-            const choices = exerciseAlternatives(e.id, resultEquipment);
+            const typed = draft?.[e.id] || {};
+            const unit = weightUnit(typed);
             let result = ''; // a logged day's numbers, under the name
             let boxes = '';  // while logging: the three boxes, in their own full-width row
             if (logged) {
               const x = logged.exercises.find((done) => done.id === e.id);
-              result = `<span class="logged-result">${x ? `${esc(x.sets)} sets × ${esc(x.reps)} reps · ${esc(x.weight)} lb` : 'Skipped'}</span>`;
+              result = `<span class="logged-result">${x ? `${esc(x.sets)} sets × ${esc(x.reps)} reps · ${esc(H.formatWeight(x.weight, unit))}` : 'Skipped'}</span>`;
             } else if (logging) {
               const last = historyStore.lastResult(workoutProfile, e.id);
-              const typed = draft[e.id] || {};
-              const box = (field, label) => `<label class="log-box">${label}<input type="number" inputmode="decimal" min="0" data-log-field="${field}" data-log-exercise="${esc(e.id)}" value="${esc(typed[field] || '')}" placeholder="${last ? esc(last[field]) : '–'}" aria-label="${label} for ${esc(e.name)}"></label>`;
-              boxes = `<div class="log-boxes">${box('sets', 'Sets')}${box('reps', 'Reps')}${box('weight', 'Weight (lb)')}</div>`;
-              result = last ? `<p class="last-result">Last logged · ${esc(last.sets)} sets × ${esc(last.reps)} reps · ${esc(last.weight)} lb</p>` : '';
+              // The last weight is saved in lb; the Weight box's hint shows it in the chosen unit.
+              const hintFor = (field) => (field === 'weight' ? roundUnit(H.fromLb(last.weight, unit)) : last[field]);
+              const box = (field, label) => `<label class="log-box">${label}<input type="number" inputmode="decimal" min="0" data-log-field="${field}" data-log-exercise="${esc(e.id)}" value="${esc(typed[field] || '')}" placeholder="${last ? esc(hintFor(field)) : '–'}" aria-label="${label} for ${esc(e.name)}"></label>`;
+              boxes = `<div class="log-boxes">${box('sets', 'Sets')}${box('reps', 'Reps')}<div class="exercise-weight">${box('weight', `Weight (${unit})`)}${unitSwitch(unit, e)}</div></div>`;
+              result = last ? `<p class="last-result">Last logged · ${esc(last.sets)} sets × ${esc(last.reps)} reps · ${esc(H.formatWeight(last.weight, unit))}</p>` : '';
             }
-            const control = logged ? '<small>Logged</small>' : !editable ? '<small>Read-only</small>' : choices.length
+            const similar = new Set(canChangeExercises ? exerciseAlternatives(e.id, resultEquipment).map((a) => a.id) : []);
+            const group = (label, choices) => choices.length ? `<optgroup label="${esc(label)}">${[...choices]
+              .sort((a, b) => Number(similar.has(b.id)) - Number(similar.has(a.id)))
+              .map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</optgroup>` : '';
+            const control = logged ? '<small>Logged</small>' : !canChangeExercises ? '<small>Read-only</small>' : available.length
               ? `<select data-swap-day="${dayIndex}" data-swap-session="${sessionIndex}" data-swap-exercise="${exerciseIndex}" aria-label="Swap ${esc(e.name)}">
                   <option value="">Swap exercise…</option>
-                  ${choices.map((a) => `<option value="${a.id}">${a.name}</option>`).join('')}
+                  ${group(`Fits ${SESSION_TYPES[s.type].name}`, matching)}${group('Other exercises', other)}
                 </select>`
               : '<small>No alternatives available</small>';
             const info = `<button type="button" class="info-btn" data-info="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="About ${esc(e.name)}" aria-expanded="false" aria-controls="exercise-info">i</button>`;
+            const history = `<button type="button" class="exercise-history-btn" data-exercise-history="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="History for ${esc(e.name)}" aria-haspopup="dialog" aria-controls="exercise-history">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 16l5-5 4 2 6-7"/></svg>
+            </button>`;
             // A workout keeps at least one exercise, so its last one has no Remove button.
             const remove = editable && s.exercises.length > 1
               ? `<button type="button" class="remove-btn" data-remove="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="Remove ${esc(e.name)}">✕ Remove</button>` : '';
             const reason = e.swapReason || e.addReason;
             if (log) {
               const next = s.exercises[exerciseIndex + 1];
-              return `<li class="gym-lift"><div class="gym-lift-heading"><h3>${esc(e.name)}</h3>${info}</div>
-                ${result}${boxes}
+              const swapId = `swap-${dayIndex}-${sessionIndex}-${exerciseIndex}`;
+              const swap = canChangeExercises && available.length ? `<button type="button" class="swap-btn" data-swap-toggle="${swapId}" aria-label="Swap ${esc(e.name)}" aria-expanded="false" aria-controls="${swapId}">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-5v5h5m-4 4a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></svg>
+              </button>` : '';
+              return `<li class="gym-lift"><div class="gym-lift-heading"><h3>${esc(e.name)}</h3>${swap}${info}${history}</div>
+                ${swap ? `<div id="${swapId}" class="swap-options" hidden>${control}</div>` : ''}${result}${boxes}
                 ${next && logging ? `<p class="hint">Up next · ${esc(next.name)}</p>` : ''}</li>`;
             }
-            return `<li class="day-edit-exercise"><div><strong>${esc(e.name)}</strong>${info}<span class="sets">${esc(e.sets)} sets</span>${reason ? `<p class="meta">${esc(reason)}</p>` : ''}</div><div class="day-edit-controls">${control}${remove}</div></li>`;
+            return `<li class="day-edit-exercise"><div><strong>${esc(e.name)}</strong>${info}${history}<span class="sets">${esc(e.sets)} sets</span>${reason ? `<p class="meta">${esc(reason)}</p>` : ''}</div><div class="day-edit-controls">${control}${remove}</div></li>`;
           }).join('');
           parts.push(log
             ? `<ol class="gym-lifts" aria-label="${esc(s.label)} exercises">${exerciseRows}</ol>`
             : `<ol class="day-edit-list" aria-label="${esc(s.label)} exercises">${exerciseRows}</ol>`);
-          if (editable) parts.push(addMenu(sessionIndex, s));
+          if (canChangeExercises && available.length) parts.push(addMenu(sessionIndex, s));
         });
         if (logging) {
           if (logError) parts.push(`<p class="error" role="alert">${esc(logError)}</p>`);
@@ -642,7 +676,7 @@
 
     function saveWeekAdjustment(week, types) {
       if (week !== WW.calendar().week || week !== workoutRecord.week) {
-        return 'A new week has started. Cancel and reopen Adjust current week.';
+        return 'A new week has started. Go back and reopen Adjust current week.';
       }
       const changed = currentResult.week.flatMap((entry, day) =>
         !loggedDay(day) && (entry.sessions[0]?.type || '') !== types[day] ? [day] : []);
@@ -761,7 +795,8 @@
       if (!t.dataset || t.dataset.logField === undefined || !workoutRecord) return;
       const date = dayDate(selectedDay);
       const draft = draftFor(date);
-      draft[t.dataset.logExercise] = { ...draft[t.dataset.logExercise], [t.dataset.logField]: t.value };
+      const typed = draft[t.dataset.logExercise];
+      draft[t.dataset.logExercise] = { ...typed, unit: weightUnit(typed), [t.dataset.logField]: t.value };
       try { historyStore.saveDraft(workoutProfile, date, draft); } catch (_) { /* kept in memory while the page is open */ }
     });
 
@@ -775,7 +810,7 @@
       const exercises = [];
       for (const s of currentResult.week[dayIndex].sessions) {
         for (const e of s.exercises) {
-          const r = H.readResult(draft[e.id], e.sets);
+          const r = H.readResult(draft[e.id], e.sets, weightUnit(draft[e.id]));
           if (!r.ok) { logError = `${e.name}: ${r.error}`; renderResult(currentResult); return; }
           if (r.result) exercises.push({ id: e.id, name: e.name, ...r.result });
         }
@@ -802,7 +837,7 @@
     // Swaps, adds and removes change only the selected day of this week, and never a logged day.
     // Returns that day's session, or null (after redrawing) when the change isn't allowed.
     function changeableSession(day, sessionIndex) {
-      if (mode !== 'modify') return null;
+      if (mode !== 'modify' && mode !== 'log') return null;
       if (workoutRecord.week !== WW.calendar().week) { openWorkout(); return null; }
       if (!WW.canEdit(workoutRecord.week, selectedDay, day) || loggedDay(day)) { renderResult(currentResult); return null; }
       return currentResult.week[day]?.sessions[sessionIndex] || null;
@@ -842,8 +877,9 @@
         const session = changeableSession(day, Number(t.dataset.swapSession));
         if (!session) return;
         const index = Number(t.dataset.swapExercise);
-        const replacement = swapExercise(session.exercises[index], t.value, resultEquipment);
-        if (!replacement) return;
+        const already = currentResult.week[day].sessions.some((s) => s.exercises.some((e) => e.id === t.value));
+        const replacement = already ? null : swapExercise(session.exercises[index], t.value, resultEquipment, session.type);
+        if (!replacement) { renderResult(currentResult); return; }
         session.exercises[index] = replacement;
         currentResult.notes = currentResult.notes.filter((n) => n !== NO_CHANGES);
       } else if (t.dataset.addDay !== undefined) {
@@ -861,9 +897,14 @@
       }
       saveWorkout();
       renderResult(currentResult);
+      if (mode === 'log' && t.dataset.swapDay !== undefined) {
+        const id = `swap-${Number(t.dataset.swapDay)}-${Number(t.dataset.swapSession)}-${Number(t.dataset.swapExercise)}`;
+        $('week').querySelector?.(`[data-swap-toggle="${id}"]`)?.focus();
+      }
     });
 
     function removeExercise(day, sessionIndex, index) {
+      if (mode !== 'modify') return;
       const session = changeableSession(day, sessionIndex);
       if (!session || session.exercises.length < 2 || !session.exercises[index]) return; // keep at least one
       const [removed] = session.exercises.splice(index, 1);
@@ -975,11 +1016,107 @@
       $('exercise-info-close').focus();
     }
 
+    function setWeightUnit(exerciseId, unit) {
+      if (mode !== 'log' || loggedDay(selectedDay) || !H.WEIGHT_UNITS.includes(unit)) return;
+      if (!currentResult.week[selectedDay].sessions.some((s) => s.exercises.some((e) => e.id === exerciseId))) return;
+      const date = dayDate(selectedDay);
+      const draft = draftFor(date);
+      const typed = draft[exerciseId];
+      const old = weightUnit(typed);
+      if (unit === old) return;
+      const next = { ...typed, unit };
+      const raw = String(typed?.weight ?? '').trim();
+      if (raw && Number.isFinite(Number(raw))) {
+        next.weight = String(roundUnit(H.fromLb(H.toLb(Number(raw), old), unit)));
+      }
+      draft[exerciseId] = next;
+      try { historyStore.saveDraft(workoutProfile, date, draft); } catch (_) { /* kept in memory while the page is open */ }
+      logError = '';
+      renderResult(currentResult);
+      $('week').querySelector?.(`[data-unit-exercise="${CSS.escape(exerciseId)}"][data-weight-unit="${unit}"]`)?.focus();
+    }
+
+    function openExerciseHistory(button) {
+      const [day, session, index] = button.dataset.exerciseHistory.split('-').map(Number);
+      const exercise = currentResult?.week[day]?.sessions[session]?.exercises[index];
+      if (!exercise) return;
+      closeInfo(false);
+      const entries = historyStore.listDays(workoutProfile).flatMap(({ date, exercises }) =>
+        exercises.filter((entry) => entry.id === exercise.id).map((entry) => ({ ...entry, date })));
+      const unit = weightUnit();
+      $('exercise-history-title').textContent = exercise.name + ' history';
+      const points = [...entries].reverse().map(({ date, weight }) =>
+        ({ date, time: Date.parse(date), weight: H.fromLb(weight, unit) })).filter(({ time }) => Number.isFinite(time));
+      const ceiling = points.reduce((top, point) => Math.max(top, Math.ceil(point.weight / 2) * 2), 2);
+      const first = points[0];
+      const last = points.at(-1);
+      const chart = first ? `<figure class="exercise-weight-chart">
+        <figcaption>Weight over time (${esc(unit)})</figcaption>
+        <div class="exercise-plot">
+          <div class="exercise-plot-scale" aria-hidden="true"><span>${ceiling}</span><span>${ceiling / 2}</span><span>0</span></div>
+          <canvas id="exercise-weight-plot" class="rr-block" width="768" height="256" aria-hidden="true"></canvas>
+          <div class="exercise-plot-dates" aria-hidden="true"><time>${esc(first.date)}</time>${last.date === first.date ? '' : `<time>${esc(last.date)}</time>`}</div>
+        </div>
+      </figure>` : '';
+      $('exercise-history-data').innerHTML = entries.length ? chart + `<table class="exercise-log-table" aria-label="Saved exercise logs">
+        <thead><tr><th scope="col">Date</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col">Weight</th></tr></thead>
+        <tbody>${entries.map((entry) => `<tr><th scope="row"><time>${esc(entry.date)}</time></th><td>${esc(entry.sets)}</td><td>${esc(entry.reps)}</td><td>${esc(H.formatWeight(entry.weight, unit))}</td></tr>`).join('')}</tbody>
+      </table>` : '<p class="empty">No saved logs for this exercise yet.</p>';
+      $('exercise-history').showModal();
+      if (!first) return;
+      const plot = $('exercise-weight-plot');
+      const ctx = plot.getContext?.('2d');
+      if (!ctx) return;
+      const theme = getComputedStyle(plot);
+      const { width, height } = plot;
+      const y = (weight) => height - 12 - weight / ceiling * (height - 24);
+      const x = (time) => first.time === last.time ? width / 2 : 12 + (time - first.time) / (last.time - first.time) * (width - 24);
+      ctx.strokeStyle = theme.getPropertyValue('--border');
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const weight of [0, ceiling / 2, ceiling]) {
+        ctx.moveTo(0, y(weight));
+        ctx.lineTo(width, y(weight));
+      }
+      ctx.stroke();
+      ctx.strokeStyle = ctx.fillStyle = theme.getPropertyValue('--accent');
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      points.forEach(({ time, weight }, i) => i ? ctx.lineTo(x(time), y(weight)) : ctx.moveTo(x(time), y(weight)));
+      ctx.stroke();
+      for (const { time, weight } of points) {
+        ctx.beginPath();
+        ctx.arc(x(time), y(weight), 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    $('exercise-history-close').addEventListener('click', () => $('exercise-history').close());
+    $('exercise-history').addEventListener('close', () => {
+      $('exercise-history-title').textContent = '';
+      $('exercise-history-data').textContent = '';
+    });
     $('week').addEventListener('click', (event) => {
+      const unitButton = event.target.closest('[data-weight-unit]');
+      if (unitButton) { setWeightUnit(unitButton.dataset.unitExercise, unitButton.dataset.weightUnit); return; }
+      const swap = event.target.closest('[data-swap-toggle]');
+      if (swap) {
+        const options = $(swap.dataset.swapToggle);
+        options.hidden = !options.hidden;
+        swap.setAttribute('aria-expanded', String(!options.hidden));
+        if (!options.hidden) {
+          const picker = options.querySelector('select');
+          picker?.focus();
+          try { picker?.showPicker?.(); } catch (_) { /* the revealed select can still be opened directly */ }
+        }
+        return;
+      }
       const save = event.target.closest('[data-save-day]');
       if (save) { saveLoggedDay(Number(save.dataset.saveDay)); return; }
       const remove = event.target.closest('[data-remove]');
       if (remove) { removeExercise(...remove.dataset.remove.split('-').map(Number)); return; }
+      const history = event.target.closest('[data-exercise-history]');
+      if (history) { openExerciseHistory(history); return; }
       const button = event.target.closest('[data-info]');
       if (!button) return;
       if (button === infoButton) closeInfo(false);
@@ -1047,6 +1184,7 @@
 
       function show(screen) {
         if ($('history-dialog').open) $('history-dialog').close();
+        if ($('exercise-history').open) $('exercise-history').close();
         ['signin', 'status', 'picker', 'profile', 'week', 'main'].forEach((s) => { $('screen-' + s).hidden = s !== screen; });
       }
 
@@ -1199,19 +1337,35 @@
         return types.join(' + ') || 'Logged workout';
       }
 
-      function openHistoryDay(date) {
-        if (!editingId) return;
-        const day = H.createHistoryStore(storage).loadDay(editingId, date);
-        if (!day) return;
-        $('history-dialog-title').textContent = historyDate(date);
+      let historyDayOpen = null;
+      function renderHistoryDay() {
+        const day = H.createHistoryStore(storage).loadDay(editingId, historyDayOpen);
+        if (!day) return false;
+        const unit = H.createHistoryStore(storage).preferredUnit(editingId); // shared with the logging screen
+        $('history-dialog-title').textContent = historyDate(historyDayOpen);
         $('history-dialog-type').textContent = historyType(day);
         const completed = day.exercises.filter((exercise) => exercise.reps > 0);
+        $('history-dialog-unit').innerHTML = completed.length
+          ? `<div class="unit-switch" role="group" aria-label="Weight unit">${H.WEIGHT_UNITS.map((u) =>
+            `<button type="button" data-weight-unit="${u}" aria-pressed="${u === unit}">${u}</button>`).join('')}</div>` : '';
         $('history-dialog-results').innerHTML = completed.length
           ? '<ul class="history-exercises">' + completed.map((e) =>
-            `<li><strong>${esc(e.name)}</strong><span>${esc(e.sets)} sets &times; ${esc(e.reps)} reps &middot; ${esc(e.weight)} lb</span></li>`).join('') + '</ul>'
+            `<li><strong>${esc(e.name)}</strong><span>${esc(e.sets)} sets &times; ${esc(e.reps)} reps &middot; ${esc(H.formatWeight(e.weight, unit))}</span></li>`).join('') + '</ul>'
           : '<p class="empty">No exercises with more than 0 reps were saved for this day.</p>';
-        $('history-dialog').showModal();
+        return true;
       }
+      function openHistoryDay(date) {
+        if (!editingId) return;
+        historyDayOpen = date;
+        if (renderHistoryDay()) $('history-dialog').showModal();
+      }
+      $('history-dialog-unit').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-weight-unit]');
+        if (!button || !editingId) return;
+        try { H.createHistoryStore(storage).saveUnit(editingId, button.dataset.weightUnit); } catch (_) { /* not saved: the popup stays in the old unit */ }
+        renderHistoryDay();
+        $('history-dialog-unit').querySelector?.(`[data-weight-unit="${button.dataset.weightUnit}"]`)?.focus();
+      });
 
       $('history-list').addEventListener('click', (event) => {
         const button = event.target.closest('[data-history-date]');
@@ -1237,7 +1391,7 @@
         $('screen-profile').classList.toggle('form-only', !historyOnly);
         $('screen-profile').classList.toggle('history-only', historyOnly);
         $('profile-details').hidden = historyOnly;
-        $('history-actions').hidden = !historyOnly;
+        $('history-back').hidden = !historyOnly;
         $('profile-history').hidden = !rec || !historyOnly;
         $('history-stats').hidden = !rec || !historyOnly;
         show('profile');
@@ -1255,34 +1409,45 @@
       }
 
       // ---- Step 2: base week ----
-      let weekRows = []; // [{ type, day }] being edited
+      // Base workout editor: all seven days, Mon→Sun. A day is on (has a workout type) or off (rest).
+      // baseTypes[day] is the type key, or '' for a rest day. Turning a day off and on again keeps its last type.
+      let baseTypes = [];
+      let lastBaseTypes = [];
       let adjustmentWeek = null;
       let adjustmentTypes = [];
+      const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-      $('wk-count').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}">${n}</option>`).join('');
-
-      function renderWeekRows() {
-        $('wk-count').value = String(weekRows.length);
-        const opts = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
-        const dayOpts = (sel) => BW.DAYS.map((d, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${d}</option>`).join('');
-        $('wk-rows').innerHTML = weekRows.map((s, i) => `
-          <div class="row">
-            <select data-wk="${i}" data-k="day" aria-label="Day ${i + 1} weekday">${dayOpts(s.day)}</select>
-            <select data-wk="${i}" data-k="type" aria-label="Day ${i + 1} session type">${opts(BW.SESSION_TYPES, s.type)}</select>
-          </div>`).join('');
-        $('wk-errors').innerHTML = '';
+      function renderBaseRows() {
+        const typeOpts = (sel) => Object.entries(BW.SESSION_TYPES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
+        $('wk-rows').innerHTML = baseTypes.map((type, day) => {
+          const on = Boolean(type);
+          return `<div class="row base-day-row${on ? '' : ' off'}">
+            <button type="button" class="base-day-toggle" data-base-toggle="${day}" aria-pressed="${on}"
+              aria-label="${DAY_NAMES[day]}: ${on ? 'training day, tap for rest' : 'rest day, tap to train'}"><span class="dot" aria-hidden="true"></span>${BW.DAYS[day]}</button>
+            ${on
+              ? `<select data-base-day="${day}" aria-label="${DAY_NAMES[day]} workout type">${typeOpts(type)}</select>`
+              : '<span class="base-rest">Rest day</span>'}
+          </div>`;
+        }).join('');
+        const count = baseTypes.filter(Boolean).length;
+        $('wk-count-note').textContent = count
+          ? `${count} training day${count === 1 ? '' : 's'}`
+          : 'No training days yet. Tap a day to add one.';
       }
 
       function openWeek(id) {
         adjustmentWeek = null;
         const saved = weekStore.loadWeek(id);
-        $('week-title').textContent = saved ? 'Edit base workout' : 'Your usual week';
-        $('week-hint').textContent = 'The routine you follow in a normal week. FlexWeek adjusts it when a week isn’t normal.';
+        $('week-title').textContent = saved ? 'Edit base workout' : 'Set up your base workout';
+        $('week-hint').textContent = 'Your plan for a normal week. Tap a day to train on it, then pick the workout. FlexWeek adjusts it when a week isn’t normal.';
         $('week-save').textContent = 'Save base workout';
-        $('wk-count-field').hidden = false;
+        $('wk-count-note').hidden = false;
         $('week-cancel').hidden = !saved;
-        weekRows = saved || BW.defaultWeek(3);
-        renderWeekRows();
+        baseTypes = Array(7).fill('');
+        (saved || BW.defaultWeek(3)).forEach((s) => { baseTypes[s.day] = s.type; });
+        lastBaseTypes = baseTypes.slice();
+        $('wk-errors').innerHTML = '';
+        renderBaseRows();
         show('week');
       }
 
@@ -1291,10 +1456,10 @@
         adjustmentWeek = workoutRecord.week;
         adjustmentTypes = currentResult.week.map((entry) => entry.sessions[0]?.type || '');
         $('week-title').textContent = 'Adjust current week';
-        $('week-hint').textContent = 'Choose a workout type or Rest for each day. Logged days are locked. Your usual routine returns next Monday.';
+        $('week-hint').textContent = 'Choose a workout type or Rest for each day. Logged days are locked. Your base workout returns next Monday.';
         $('week-save').textContent = 'Save current week';
         $('week-cancel').hidden = false;
-        $('wk-count-field').hidden = true;
+        $('wk-count-note').hidden = true;
         $('wk-errors').innerHTML = '';
         $('wk-rows').innerHTML = adjustmentTypes.map((type, day) => {
           const date = dateLabel(day);
@@ -1309,20 +1474,19 @@
         show('week');
       }
 
-      // Changing the number of days keeps the rows already set and fills new ones from the default.
-      $('wk-count').addEventListener('change', (e) => {
-        const n = Number(e.target.value);
-        if (n <= weekRows.length) {
-          weekRows = weekRows.slice(0, n);
-        } else {
-          const used = weekRows.map((s) => s.day);
-          const extra = BW.defaultWeek(n).filter((s) => !used.includes(s.day));
-          for (let d = 0; extra.length < n - weekRows.length && d < 7; d++) {
-            if (!used.includes(d) && !extra.some((s) => s.day === d)) extra.push({ type: 'full', day: d });
-          }
-          weekRows = weekRows.concat(extra.slice(0, n - weekRows.length));
-        }
-        renderWeekRows();
+      // Tapping a day's circle (or its name) turns it on with its last type (Full Body the first time), or back to rest.
+      $('wk-rows').addEventListener('click', (e) => {
+        if (adjustmentWeek) return;
+        const t = e.target;
+        const btn = typeof t.closest === 'function' ? t.closest('[data-base-toggle]') : t;
+        if (!btn || !btn.dataset || btn.dataset.baseToggle === undefined) return;
+        const day = Number(btn.dataset.baseToggle);
+        if (!Number.isInteger(day) || day < 0 || day > 6) return;
+        if (baseTypes[day]) lastBaseTypes[day] = baseTypes[day];
+        baseTypes[day] = baseTypes[day] ? '' : (lastBaseTypes[day] || 'full');
+        $('wk-errors').innerHTML = '';
+        renderBaseRows();
+        $('wk-rows').querySelector(`[data-base-toggle="${day}"]`)?.focus?.(); // keep keyboard focus on the day just toggled
       });
       $('wk-rows').addEventListener('change', (e) => {
         const t = e.target;
@@ -1334,8 +1498,10 @@
           }
           return;
         }
-        if (!t.dataset.wk) return;
-        weekRows[Number(t.dataset.wk)][t.dataset.k] = t.dataset.k === 'day' ? Number(t.value) : t.value;
+        const day = Number(t.dataset.baseDay);
+        if (Number.isInteger(day) && day >= 0 && day <= 6 && baseTypes[day] && Object.hasOwn(BW.SESSION_TYPES, t.value)) {
+          baseTypes[day] = t.value;
+        }
       });
       $('week-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1346,6 +1512,11 @@
           return;
         }
         const id = store.getCurrentId();
+        const weekRows = baseTypes.map((type, day) => (type ? { type, day } : null)).filter(Boolean);
+        if (!weekRows.length) {
+          $('wk-errors').innerHTML = '<p class="field-error" role="alert">Tap at least one day to train on.</p>';
+          return;
+        }
         const r = weekStore.saveWeek(id, weekRows);
         if (!r.ok) {
           $('wk-errors').innerHTML = r.errors.map((m) => `<p class="field-error" role="alert">${esc(m)}</p>`).join('');

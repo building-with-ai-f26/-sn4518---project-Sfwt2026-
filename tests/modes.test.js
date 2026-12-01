@@ -62,6 +62,47 @@ const fridayExercises = (page) => JSON.parse(page.result()).week[4].sessions[0].
 const changeType = (page, day, type) => page.el('week').listeners.change({ target: { dataset: { typeDay: String(day) }, value: type } });
 const history = (page) => JSON.parse(page.data.get('flexweek:history:a') || 'null');
 
+test('exercise history shows the selected exercise’s saved logs and charts their weights in date order', () => {
+  const data = new Map();
+  const page = loadPlanner(data);
+  const [lift, other] = fridayExercises(page);
+  const store = require('../docs/app/history.js').createHistoryStore({
+    getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value),
+  });
+  const result = (exercise, sets, reps, weight) => ({ id: exercise.id, name: exercise.name, sets, reps, weight });
+  store.saveDay('a', '2026-10-30', { exercises: [result(lift, 3, 10, 90), result(other, 5, 12, 999)] });
+  store.saveDay('a', '2026-11-06', { exercises: [result(lift, 4, 8, 100)] });
+  store.saveDay('b', '2026-11-12', { exercises: [result(lift, 3, 10, 777)] });
+  page.click('mode-log');
+  page.type(lift.id, 'weight', '888');
+  assert.match(page.week(), /data-info="4-0-0"[^>]*>i<\/button><button[^>]*data-exercise-history="4-0-0"/);
+  const dialog = page.el('exercise-history');
+  dialog.showModal = () => { dialog.open = true; };
+  const plot = page.el('exercise-weight-plot');
+  plot.width = 768;
+  plot.height = 256;
+  const dots = [];
+  plot.getContext = () => ({
+    beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    arc: (x, y) => dots.push([x, y]),
+  });
+  page.run("globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#000' })");
+  const open = (index) => page.el('week').listeners.click({ target: {
+    closest: (selector) => selector === '[data-exercise-history]' ? { dataset: { exerciseHistory: `4-0-${index}` } } : null,
+  } });
+  open(0);
+  assert.equal(dialog.open, true);
+  assert.equal(page.el('exercise-history-title').textContent, lift.name + ' history');
+  const html = page.el('exercise-history-data').innerHTML;
+  const table = html.slice(html.indexOf('<tbody>'));
+  assert.match(table, /2026-11-06.*<td>4<\/td><td>8<\/td><td>100 lb.*2026-10-30.*<td>3<\/td><td>10<\/td><td>90 lb/);
+  assert.doesNotMatch(html, /999|777|888/);
+  assert.deepEqual(dots.map(([x]) => x), [12, 756]);
+  assert.ok(dots[0][1] > dots[1][1], 'the heavier weight plots higher');
+  open(2);
+  assert.match(page.el('exercise-history-data').innerHTML, /No saved logs/);
+});
+
 test('current-week adjustment adds, drops and changes days, preserves logged days, and expires Monday', () => {
   const page = loadPlanner();
   page.click('mode-log');
@@ -260,18 +301,54 @@ test('the planner opens on a date preview with separate start and edit actions',
   assert.equal(page.week(), ''); // no board on a rest day
 });
 
-test('log view excludes editing and returning to the same day keeps the draft', () => {
+test('log view allows swapping and adding while keeping drafts tied to the original exercises', () => {
   const page = loadPlanner();
+  page.click('mode-modify');
+  changeType(page, 4, 'push');
+  page.click('day-done');
   page.click('mode-log');
   assert.equal(page.days(), 1);
   assert.equal(page.el('changes-card').hidden, true);
-  assert.doesNotMatch(page.week(), /data-swap-day|data-add-day|data-remove|data-type-day/);
+  assert.match(page.week(), /data-swap-day="4"/);
+  assert.match(page.week(), /<h3>Barbell Bench Press<\/h3><button[^>]*data-swap-toggle="swap-4-0-0"[^>]*aria-expanded="false"/);
+  assert.match(page.week(), /id="swap-4-0-0" class="swap-options" hidden/);
+  const options = page.el('swap-4-0-0');
+  options.hidden = true;
+  options.querySelector = () => ({ focus() {} });
+  const toggle = page.el('swap-button');
+  toggle.dataset = { swapToggle: 'swap-4-0-0' };
+  const clickSwap = () => page.el('week').listeners.click({ target: {
+    closest: (selector) => selector === '[data-swap-toggle]' ? toggle : null } });
+  clickSwap();
+  assert.equal(options.hidden, false);
+  assert.equal(toggle.attributes['aria-expanded'], 'true');
+  clickSwap();
+  assert.equal(options.hidden, true);
+  assert.match(page.week(), /data-add-day="4"/);
+  assert.doesNotMatch(page.week(), /data-remove|data-type-day/);
   assert.match(page.week(), /class="info-btn"/);
-  const [exercise] = fridayExercises(page);
-  const choice = require('../docs/app/coach.js').exerciseAlternatives(exercise.id, 'full')[0];
-  page.swap(4, 0, choice.id);
-  assert.equal(fridayExercises(page)[0].id, exercise.id);
+  const [exercise, retained] = fridayExercises(page);
+  const catalog = require('../docs/app/exercises.js').EXERCISES;
+  const replacement = catalog.find((e) => e.name === 'Back Squat');
+  const added = catalog.find((e) => e.name === 'Pull-Up');
+  const menu = page.week().match(/data-swap-exercise="0"[^>]*>([\s\S]*?)<\/select>/)[1];
+  assert.match(menu, /label="Fits Push"[\s\S]*?<\/optgroup>\s*<optgroup label="Other exercises">[\s\S]*?Back Squat/);
+  assert.match(menu.split('</optgroup>')[0], /Incline/);
+  assert.doesNotMatch(menu.split('</optgroup>')[0], /Back Squat|Pull-Up/);
+  assert.ok(!menu.includes(`value="${retained.id}"`));
   page.type(exercise.id, 'reps', '8');
+  page.type(retained.id, 'reps', '12');
+  page.swap(4, 0, retained.id);
+  assert.equal(fridayExercises(page)[0].id, exercise.id);
+  page.swap(4, 0, replacement.id);
+  page.add(4, added.id);
+  page.remove(4, 1);
+  assert.equal(fridayExercises(page)[0].id, replacement.id);
+  assert.equal(fridayExercises(page)[1].id, retained.id);
+  assert.equal(fridayExercises(page).at(-1).id, added.id);
+  assert.doesNotMatch(page.week(), /value="8"/);
+  assert.match(page.week(), /value="12"/);
+  page.swap(4, 0, exercise.id);
   page.documentListeners.visibilitychange();
   page.click('day-back');
   assert.match(page.el('day-tag').textContent, /Friday/);
@@ -281,6 +358,8 @@ test('log view excludes editing and returning to the same day keeps the draft', 
   page.click('day-done');
   page.click('mode-log');
   assert.match(page.week(), /value="8"/);
+  page.save(4);
+  assert.doesNotMatch(page.week(), /data-swap-day|data-add-day/);
 });
 
 test('logging shows Sets, Reps and Weight boxes with "–" the first time, and a Save button', () => {
@@ -492,4 +571,73 @@ test('saved workout text from storage is shown as text, never run as HTML', () =
   const shown = page.week() + page.el('changes').innerHTML;
   assert.doesNotMatch(shown, /<img/);
   assert.match(shown, /&lt;img src=x onerror=alert\(1\)&gt;/);
+});
+
+// Pressing lb or kg on the logging screen.
+const pressUnit = (page, unit, id) => page.el('week').listeners.click({ target: {
+  closest: (selector) => (selector === '[data-weight-unit]' ? { dataset: { weightUnit: unit, unitExercise: id } } : null) } });
+
+test('each exercise keeps its draft unit across reloads and mixed units save in lb', () => {
+  const page = loadPlanner();
+  page.click('mode-log');
+  const id = fridayExercises(page)[0].id;
+  const second = fridayExercises(page)[1].id;
+  assert.match(page.week(), /Weight \(lb\)/);
+  assert.match(page.week(), /data-weight-unit="lb"[^>]*aria-pressed="true"/);
+  page.type(id, 'reps', '5');
+  page.type(id, 'weight', '100');
+  page.type(second, 'reps', '8');
+  page.type(second, 'weight', '75');
+  const draft = () => JSON.parse(page.data.get(`flexweek:draft:a:${FRIDAY}`))[id];
+
+  pressUnit(page, 'kg', id);
+  assert.match(page.week(), /Weight \(kg\)/);
+  assert.match(page.week(), /data-weight-unit="kg"[^>]*aria-pressed="true"/);
+  assert.equal(draft().weight, '45.36', 'the typed 100 lb is now shown in kg');
+  assert.deepEqual(JSON.parse(page.data.get(`flexweek:draft:a:${FRIDAY}`))[second], { reps: '8', weight: '75', unit: 'lb' });
+  pressUnit(page, 'lb', id);
+  assert.equal(draft().weight, '100', 'and back without drifting');
+
+  pressUnit(page, 'kg', id);
+  const reopened = loadPlanner(page.data);
+  reopened.click('mode-log');
+  assert.match(reopened.week(), /data-weight-unit="kg"[^>]*aria-pressed="true"/, 'the choice is remembered');
+  assert.match(reopened.week(), /data-weight-unit="lb"[^>]*aria-pressed="true"/);
+  reopened.save(4);
+  const [saved, savedSecond] = history(reopened).days[FRIDAY].exercises;
+  assert.ok(Math.abs(saved.weight - 100) < 0.01, `saved in lb: ${saved.weight}`);
+  assert.equal(savedSecond.weight, 75);
+  assert.match(reopened.week(), /100 lb \(45\.4 kg\)/);
+  assert.doesNotMatch(reopened.week(), /data-unit-exercise/);
+  assert.equal(reopened.data.has(`flexweek:draft:a:${FRIDAY}`), false, 'no draft is written for a saved day');
+});
+
+test('the lb/kg switch starts on kg for a cm/kg profile, and Last logged shows both units', () => {
+  const data = new Map([['flexweek:profile:a', JSON.stringify({ profile: { units: 'metric' } })]]);
+  const page = loadPlanner(data);
+  page.click('mode-log');
+  assert.match(page.week(), /Weight \(kg\)/);
+  const id = fridayExercises(page)[0].id;
+  page.type(id, 'reps', '8');
+  page.type(id, 'weight', '60');
+  page.save(4);
+  assert.ok(Math.abs(history(page).days[FRIDAY].exercises[0].weight - 132.277) < 0.01, '60 kg is saved as lb');
+
+  // A week later the same exercise shows last time's weight in kg, with lb in brackets.
+  const next = loadPlanner(page.data, new Date(2026, 10, 20, 12));
+  next.click('mode-log');
+  assert.match(next.week(), /Last logged · 3 sets × 8 reps · 60 kg \(132\.3 lb\)|Last logged · \d+ sets × 8 reps · 60 kg \(132\.3 lb\)/);
+  assert.match(next.week(), /placeholder="60"/);
+});
+
+test('a kg weight over the limit is refused with the kg limit', () => {
+  const data = new Map([['flexweek:weightUnit:a', 'kg']]);
+  const page = loadPlanner(data);
+  page.click('mode-log');
+  const id = fridayExercises(page)[0].id;
+  page.type(id, 'reps', '5');
+  page.type(id, 'weight', '950');
+  page.save(4);
+  assert.match(page.week(), /Weight \(kg\) must be a number from 0 to 907/);
+  assert.equal(history(page), null);
 });
