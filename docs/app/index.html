@@ -332,16 +332,12 @@
 
     <!-- SCREEN: base week (onboarding step 2; also used to edit) -->
     <section id="screen-week" class="card narrow" hidden>
-      <h2 id="week-title">Your usual week</h2>
+      <h2 id="week-title">Set up your base workout</h2>
       <p id="week-hint" class="hint" style="margin:0 0 16px"></p>
       <form id="week-form" novalidate>
-        <div id="wk-count-field" class="field">
-          <label class="label" for="wk-count">Training days per week</label>
-          <select id="wk-count"></select>
-        </div>
         <div class="field">
-          <span class="label">Sessions</span>
           <div id="wk-rows"></div>
+          <p id="wk-count-note" class="hint" aria-live="polite"></p>
         </div>
         <div id="wk-errors"></div>
         <div class="actions">
@@ -400,7 +396,7 @@
           <button id="adjust-week" type="button">Adjust current week</button>
           <button id="edit-week" type="button">Edit base workout</button>
         </div>
-        <p class="hint" style="margin:12px 0 0">Your usual week. Editing it changes this week and every week after.</p>
+        <p class="hint" style="margin:12px 0 0">Your base workout plan. Editing it changes this week and every week after.</p>
       </div>
     </div>
   </section>
@@ -1255,34 +1251,45 @@
       }
 
       // ---- Step 2: base week ----
-      let weekRows = []; // [{ type, day }] being edited
+      // Base workout editor: all seven days, Mon→Sun. A day is on (has a workout type) or off (rest).
+      // baseTypes[day] is the type key, or '' for a rest day. Turning a day off and on again keeps its last type.
+      let baseTypes = [];
+      let lastBaseTypes = [];
       let adjustmentWeek = null;
       let adjustmentTypes = [];
+      const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-      $('wk-count').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}">${n}</option>`).join('');
-
-      function renderWeekRows() {
-        $('wk-count').value = String(weekRows.length);
-        const opts = (obj, sel) => Object.entries(obj).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
-        const dayOpts = (sel) => BW.DAYS.map((d, i) => `<option value="${i}"${i === sel ? ' selected' : ''}>${d}</option>`).join('');
-        $('wk-rows').innerHTML = weekRows.map((s, i) => `
-          <div class="row">
-            <select data-wk="${i}" data-k="day" aria-label="Day ${i + 1} weekday">${dayOpts(s.day)}</select>
-            <select data-wk="${i}" data-k="type" aria-label="Day ${i + 1} session type">${opts(BW.SESSION_TYPES, s.type)}</select>
-          </div>`).join('');
-        $('wk-errors').innerHTML = '';
+      function renderBaseRows() {
+        const typeOpts = (sel) => Object.entries(BW.SESSION_TYPES).map(([k, v]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${v}</option>`).join('');
+        $('wk-rows').innerHTML = baseTypes.map((type, day) => {
+          const on = Boolean(type);
+          return `<div class="row base-day-row${on ? '' : ' off'}">
+            <button type="button" class="base-day-toggle" data-base-toggle="${day}" aria-pressed="${on}"
+              aria-label="${DAY_NAMES[day]}: ${on ? 'training day, tap for rest' : 'rest day, tap to train'}"><span class="dot" aria-hidden="true"></span>${BW.DAYS[day]}</button>
+            ${on
+              ? `<select data-base-day="${day}" aria-label="${DAY_NAMES[day]} workout type">${typeOpts(type)}</select>`
+              : '<span class="base-rest">Rest day</span>'}
+          </div>`;
+        }).join('');
+        const count = baseTypes.filter(Boolean).length;
+        $('wk-count-note').textContent = count
+          ? `${count} training day${count === 1 ? '' : 's'}`
+          : 'No training days yet. Tap a day to add one.';
       }
 
       function openWeek(id) {
         adjustmentWeek = null;
         const saved = weekStore.loadWeek(id);
-        $('week-title').textContent = saved ? 'Edit base workout' : 'Your usual week';
-        $('week-hint').textContent = 'The routine you follow in a normal week. FlexWeek adjusts it when a week isn’t normal.';
+        $('week-title').textContent = saved ? 'Edit base workout' : 'Set up your base workout';
+        $('week-hint').textContent = 'Your plan for a normal week. Tap a day to train on it, then pick the workout. FlexWeek adjusts it when a week isn’t normal.';
         $('week-save').textContent = 'Save base workout';
-        $('wk-count-field').hidden = false;
+        $('wk-count-note').hidden = false;
         $('week-cancel').hidden = !saved;
-        weekRows = saved || BW.defaultWeek(3);
-        renderWeekRows();
+        baseTypes = Array(7).fill('');
+        (saved || BW.defaultWeek(3)).forEach((s) => { baseTypes[s.day] = s.type; });
+        lastBaseTypes = baseTypes.slice();
+        $('wk-errors').innerHTML = '';
+        renderBaseRows();
         show('week');
       }
 
@@ -1291,10 +1298,10 @@
         adjustmentWeek = workoutRecord.week;
         adjustmentTypes = currentResult.week.map((entry) => entry.sessions[0]?.type || '');
         $('week-title').textContent = 'Adjust current week';
-        $('week-hint').textContent = 'Choose a workout type or Rest for each day. Logged days are locked. Your usual routine returns next Monday.';
+        $('week-hint').textContent = 'Choose a workout type or Rest for each day. Logged days are locked. Your base workout returns next Monday.';
         $('week-save').textContent = 'Save current week';
         $('week-cancel').hidden = false;
-        $('wk-count-field').hidden = true;
+        $('wk-count-note').hidden = true;
         $('wk-errors').innerHTML = '';
         $('wk-rows').innerHTML = adjustmentTypes.map((type, day) => {
           const date = dateLabel(day);
@@ -1309,20 +1316,19 @@
         show('week');
       }
 
-      // Changing the number of days keeps the rows already set and fills new ones from the default.
-      $('wk-count').addEventListener('change', (e) => {
-        const n = Number(e.target.value);
-        if (n <= weekRows.length) {
-          weekRows = weekRows.slice(0, n);
-        } else {
-          const used = weekRows.map((s) => s.day);
-          const extra = BW.defaultWeek(n).filter((s) => !used.includes(s.day));
-          for (let d = 0; extra.length < n - weekRows.length && d < 7; d++) {
-            if (!used.includes(d) && !extra.some((s) => s.day === d)) extra.push({ type: 'full', day: d });
-          }
-          weekRows = weekRows.concat(extra.slice(0, n - weekRows.length));
-        }
-        renderWeekRows();
+      // Tapping a day's circle (or its name) turns it on with its last type (Full Body the first time), or back to rest.
+      $('wk-rows').addEventListener('click', (e) => {
+        if (adjustmentWeek) return;
+        const t = e.target;
+        const btn = typeof t.closest === 'function' ? t.closest('[data-base-toggle]') : t;
+        if (!btn || !btn.dataset || btn.dataset.baseToggle === undefined) return;
+        const day = Number(btn.dataset.baseToggle);
+        if (!Number.isInteger(day) || day < 0 || day > 6) return;
+        if (baseTypes[day]) lastBaseTypes[day] = baseTypes[day];
+        baseTypes[day] = baseTypes[day] ? '' : (lastBaseTypes[day] || 'full');
+        $('wk-errors').innerHTML = '';
+        renderBaseRows();
+        $('wk-rows').querySelector(`[data-base-toggle="${day}"]`)?.focus?.(); // keep keyboard focus on the day just toggled
       });
       $('wk-rows').addEventListener('change', (e) => {
         const t = e.target;
@@ -1334,8 +1340,10 @@
           }
           return;
         }
-        if (!t.dataset.wk) return;
-        weekRows[Number(t.dataset.wk)][t.dataset.k] = t.dataset.k === 'day' ? Number(t.value) : t.value;
+        const day = Number(t.dataset.baseDay);
+        if (Number.isInteger(day) && day >= 0 && day <= 6 && baseTypes[day] && Object.hasOwn(BW.SESSION_TYPES, t.value)) {
+          baseTypes[day] = t.value;
+        }
       });
       $('week-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1346,6 +1354,11 @@
           return;
         }
         const id = store.getCurrentId();
+        const weekRows = baseTypes.map((type, day) => (type ? { type, day } : null)).filter(Boolean);
+        if (!weekRows.length) {
+          $('wk-errors').innerHTML = '<p class="field-error" role="alert">Tap at least one day to train on.</p>';
+          return;
+        }
         const r = weekStore.saveWeek(id, weekRows);
         if (!r.ok) {
           $('wk-errors').innerHTML = r.errors.map((m) => `<p class="field-error" role="alert">${esc(m)}</p>`).join('');

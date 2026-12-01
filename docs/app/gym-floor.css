@@ -86,6 +86,15 @@ input { caret-color: var(--accent); }
 .below-hero .week-strip-key { color: var(--muted); }
 .week-adjust-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .week-adjust-row select { width: 100%; min-height: 44px; }
+/* Base workout editor: every day Mon→Sun. Orange circle = training day; rest days are faded, with no dropdown. */
+.base-day-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); min-height: 44px; }
+.base-day-row select { width: 100%; min-height: 44px; }
+.base-day-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 7px 10px; font-weight: 700; text-align: left; }
+.base-day-toggle .dot { flex: none; width: 18px; height: 18px; border: 2px solid var(--accent); border-radius: 50%; background: var(--accent); }
+.base-day-row.off .base-day-toggle { color: var(--muted); font-weight: 500; opacity: .7; }
+.base-day-row.off .base-day-toggle .dot { border-color: var(--muted); background: transparent; }
+.base-day-row.off .base-day-toggle:hover { opacity: 1; }
+.base-rest { color: var(--muted); font-size: .875rem; opacity: .7; padding-left: 4px; }
 .base-list { display: grid; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
 .base-list li { display: flex; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 .base-list-day { min-width: 2.6rem; color: var(--text); font-weight: 850; }
