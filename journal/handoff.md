@@ -4,7 +4,8 @@
 
 - The final three fixes are sign-up, the seven-day base workout editor, and per-exercise history. The base workout tester was trying to include weekends and reported that weekend days were hard to find and newly added days could appear out of order. Back buttons and in-workout swaps were also shipped from tester comments.
 - Created the cropped phone evidence and `docs/evidence/build4-submission.png`. The historical Edit Lower capture used the parent of `4cde4c4` at 393 CSS pixels with a fake signed-in client and sample week. Claude added `exercise-history-button-desktop.png` to the raw screenshot folder as an after reference for the orange circle. The raw folder is ignored.
-- The submission image has a labeled slot for the missing PostHog replay screenshot. The sign-up captures mask credentials and body values. The history popup preserves workout dates and lifted weights. Round 3 can update `docs/index.html` and record 8 additional hours and $0 spend.
+- Added `docs/evidence/posthog-replays.png` and placed it above the three fixes in `build4-submission.png`. The crop retains the recordings list and player, with masked credentials and visible pseudonymous IDs, timestamps, and device indicators. The selected row timestamp differs from the logged tester incident, so the caption describes the sign-up block without assigning the replay to a tester.
+- The sign-up captures mask credentials and body values. The history popup preserves workout dates and lifted weights. Round 3 can update `docs/index.html` and record 8 additional hours and $0 spend.
 
 ## 2026-12-01 — Confirmed Track B tester feedback and reviewed phone captures
 
