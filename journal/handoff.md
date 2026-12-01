@@ -1,6 +1,33 @@
 # Agent handoff log
 
-## 2026-12-01 — Claude Code: Build 4 late hand-in, open signups, sign-in messages (start here)
+## 2026-12-01 (evening) — Claude Code: Build 4 fixes done on `signup-messages`; handing to Codex (start here)
+
+- **Deadline:** Build 4 is due **Dec 2 at noon ET** (grace pass), and the pod check-in at the same time. The user is continuing with more fixes in Codex **before** the PR, so nothing is pushed yet.
+- **Branch `signup-messages` (local only, 7 commits on top of `main` at `6f8650f`). All 185 tests pass:**
+  1. `752f32d` Clearer sign-up error messages (email limit, unconfirmed email, wrong password → "Tap Create account"); **AGENTS.md rule 9**.
+  2. `be2eb1c` Sign-up before/after replay screenshots in `docs/evidence/`.
+  3. `1518348` Docs: Confirm email is off and why. New "Open sign-ups" known risk in SECURITY.md, and a Dec 1 update in the product page's Build 4 log.
+  4. `14dd04f` SECURITY.md: the Build 3 audit sits under its own heading (it had run into the "Test accounts" risk).
+  5. `f53e545` **Base workout editor**: all 7 days Mon→Sun, with a circle to turn a day on (dropdown only on training days, rest days faded); "Your usual week" renamed to "Set up your base workout" / "Edit base workout". Tester complaint: no weekend days, rows out of order. Before/after images: `docs/evidence/build4-base-workout-{before,after}.png`.
+  6. `a61a0ef` **lb/kg switch**: on the logging screen, on saved days and in the History popup. Weights are still saved in lb. The unit defaults to the profile's units and is remembered as `flexweek:weightUnit:<id>`. Saved weights show both units ("132.3 lb (60 kg)"). The History charts are unchanged on purpose: they only count workouts. Image: `docs/evidence/lb-kg-switch-phone.png`.
+- **Track B evidence for the product page:**
+  - **Testers:** 5 people; 3 got in (2 on their own devices, 1 on the user's computer while the user was signed in) and 2 couldn't.
+  - **Supabase Auth logs:** (a) Nov 29 8:48 PM ET and (b) Nov 30 10:30 AM ET, two testers were refused at sign-in until they clicked the email link ("Something went wrong" in the app), then got in. (c) Nov 30 3:46–3:49 PM ET, one tester hit the hourly email limit and never got in. One more tester got a 404 before the app loaded; the cause is unknown.
+  - **Fix 1, sign-up:** Confirm email turned off (Dec 1) plus the clearer messages. Phone check passed: account created Dec 1 at 1:31:32 PM ET, confirmed instantly, signed back in at 1:32:29 PM.
+  - **Fix 2:** the base workout editor. **Fix 3:** the lb/kg switch.
+  - **PostHog private replay links** (only open for project members): before https://us.posthog.com/project/722878/replay/01a22e37-cda4-7845-a154-f1678b7e03b2?t=10 · after https://us.posthog.com/project/722878/replay/01a232df-72b2-70c6-b9b4-10718e9ff327?t=52. The IDs in PostHog's recordings list are person IDs, not replay IDs; get replay links from Share → Share private link.
+- **How screens were checked without a real sign-in:** a scratch copy of `docs/app` where the supabase-js CDN tag is replaced by an in-memory fake signed-in client and the PostHog snippet is removed. It's served on 127.0.0.1:8790, with a 390 px iframe page for phone width. Nothing is committed for this.
+- **Still open, in order:**
+  1. The user's remaining fixes (in Codex).
+  2. Fill the Build 4 section of `docs/index.html`: Track B, the testers, fixes with before/after, PRD v4 changes, and the log. **The user still has to give their hours and spend.**
+  3. Push, open the PR, merge, and check the live site on a phone.
+  4. The user hands in the product page URL on Icerynk with a note (Track B, live app URL, repo link, 2–3 sentences) and a replay screenshot.
+- **Don't:**
+  - Don't re-enable Confirm email without custom SMTP.
+  - Don't add any AI or paid API without rule 9.
+  - Don't claim Supabase's free email reaches team addresses only (the confirmed tester accounts disprove it).
+
+## 2026-12-01 — Claude Code: Build 4 late hand-in, open signups, sign-in messages
 
 - **Deadlines (from Icerynk, which Claude Code can read):** Build 4 is handed in late with the 48-hour grace pass, **due Dec 2 at noon**; the pod check-in is also due Dec 2 at noon. Build 5 is due Dec 7 at noon (a cloud app a stranger can use unaided, a rollback check, a 2-minute video, the final PRD). Demo Day is Dec 8. The Sponsor Memo is due Dec 14. Demo Day and the memo can't be late. The full Build 5 page isn't posted yet. The course doesn't require or provide a domain and doesn't recommend an email provider (the Week 5 slides and the syllabus were checked).
 - **Testers (from the user):** 5 people tested; 2 got in and 3 could not. One tester used the user's computer while the user was signed in, so that tester has no separate replay. The earlier "four people" note counted devices.
