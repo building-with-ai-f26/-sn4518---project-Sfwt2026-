@@ -110,17 +110,19 @@
     }
 
     // The saved day for a date, or null when that date was not logged.
+    const validDay = (d) => d && Array.isArray(d.exercises) ? { ...d, exercises: d.exercises.filter(validEntry) } : null;
+
     function loadDay(profileId, date) {
-      const d = read(profileId).days[date];
-      return d && Array.isArray(d.exercises) ? { ...d, exercises: d.exercises.filter(validEntry) } : null;
+      return validDay(read(profileId).days[date]);
     }
 
     // Newest workout dates first; never infer an old workout's type from today's plan.
     function listDays(profileId) {
-      return Object.keys(read(profileId).days).filter((date) => DATE.test(date))
+      const days = read(profileId).days;
+      return Object.keys(days).filter((date) => DATE.test(date))
         .sort().reverse().flatMap((date) => {
-          const day = loadDay(profileId, date);
-          return day ? [{ date, ...day }] : [];
+          const day = validDay(days[date]);
+          return day ? [{ ...day, date }] : [];
         });
     }
 

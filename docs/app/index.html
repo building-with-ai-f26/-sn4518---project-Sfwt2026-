@@ -7,7 +7,7 @@
   <!-- PostHog -->
   <script>
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="Eh Rh Ph Oh Lh qh init yd bd dd fd Sd wc md xd ad Ed Ad Rd Pd Od Fd capture getExtension gr pd gd calculateEventProperties Ld register register_once register_for_session unregister unregister_for_session zd hd jd getFeatureFlag getFeatureFlagPayload getFeatureFlagResult getAllFeatureFlags isFeatureEnabled reloadFeatureFlags updateFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys onActiveMatchingSurveysChanged renderSurvey displaySurvey cancelPendingSurvey canRenderSurvey canRenderSurveyAsync Hd identify setPersonProperties unsetPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset Ud shutdown setIdentity clearIdentity get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException addExceptionStep captureLog startExceptionAutocapture stopExceptionAutocapture loadToolbar get_property getSessionProperty qd Td createPersonProfile setInternalOrTestUser Bd Uh zh opt_in_capturing opt_out_capturing Hh has_opted_in_capturing has_opted_out_capturing get_explicit_consent_status is_capturing clear_opt_in_out_capturing $d debug kc Ls getPageViewId captureTraceFeedback captureTraceMetric rd".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-    var REPLAY_MASK = '#who, #bmi, #picker-list, #history-list, #history-dialog-title, #history-dialog-type, #history-dialog-results, .logged-result, .last-result';
+    var REPLAY_MASK = '#who, #bmi, #picker-list, #history-list, #history-dialog-title, #history-dialog-type, #history-dialog-results, #exercise-history-title, #exercise-history-data, .logged-result, .last-result';
     posthog.init('phc_yWH2DYtbqwrPNAGoqva7mXUJ3eoKu2SEwmUWxZqP9yeE', {
         api_host: 'https://us.i.posthog.com',
         defaults: '2026-05-30',
@@ -424,11 +424,19 @@
     <div id="history-dialog-results"></div>
   </dialog>
 
+  <dialog id="exercise-history" class="history-dialog" aria-labelledby="exercise-history-title">
+    <header>
+      <h2 id="exercise-history-title"></h2>
+      <button id="exercise-history-close" type="button" autofocus>Close</button>
+    </header>
+    <div id="exercise-history-data"></div>
+  </dialog>
+
   <script src="exercises.js"></script>
   <script src="coach.js"></script>
   <script src="workoutweek.js"></script>
   <script src="wger.js"></script>
-  <script src="history.js?v=activity-charts"></script>
+  <script src="history.js?v=exercise-history"></script>
   <script>
     const { adjustWeek, exerciseAlternatives, fitsSession, swapExercise, addableExercises, addExercise, DAYS, SESSION_TYPES, ACTIVITIES, EQUIPMENT } = window.FlexWeek;
     const NO_CHANGES = 'Your base plan already fits this week. No changes needed.';
@@ -608,6 +616,9 @@
                 </select>`
               : '<small>No alternatives available</small>';
             const info = `<button type="button" class="info-btn" data-info="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="About ${esc(e.name)}" aria-expanded="false" aria-controls="exercise-info">i</button>`;
+            const history = `<button type="button" class="exercise-history-btn" data-exercise-history="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="History for ${esc(e.name)}" aria-haspopup="dialog" aria-controls="exercise-history">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 16l5-5 4 2 6-7"/></svg>
+            </button>`;
             // A workout keeps at least one exercise, so its last one has no Remove button.
             const remove = editable && s.exercises.length > 1
               ? `<button type="button" class="remove-btn" data-remove="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="Remove ${esc(e.name)}">✕ Remove</button>` : '';
@@ -618,11 +629,11 @@
               const swap = canChangeExercises && available.length ? `<button type="button" class="swap-btn" data-swap-toggle="${swapId}" aria-label="Swap ${esc(e.name)}" aria-expanded="false" aria-controls="${swapId}">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-5v5h5m-4 4a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></svg>
               </button>` : '';
-              return `<li class="gym-lift"><div class="gym-lift-heading"><h3>${esc(e.name)}</h3>${swap}${info}</div>
+              return `<li class="gym-lift"><div class="gym-lift-heading"><h3>${esc(e.name)}</h3>${swap}${info}${history}</div>
                 ${swap ? `<div id="${swapId}" class="swap-options" hidden>${control}</div>` : ''}${result}${boxes}
                 ${next && logging ? `<p class="hint">Up next · ${esc(next.name)}</p>` : ''}</li>`;
             }
-            return `<li class="day-edit-exercise"><div><strong>${esc(e.name)}</strong>${info}<span class="sets">${esc(e.sets)} sets</span>${reason ? `<p class="meta">${esc(reason)}</p>` : ''}</div><div class="day-edit-controls">${control}${remove}</div></li>`;
+            return `<li class="day-edit-exercise"><div><strong>${esc(e.name)}</strong>${info}${history}<span class="sets">${esc(e.sets)} sets</span>${reason ? `<p class="meta">${esc(reason)}</p>` : ''}</div><div class="day-edit-controls">${control}${remove}</div></li>`;
           }).join('');
           parts.push(log
             ? `<ol class="gym-lifts" aria-label="${esc(s.label)} exercises">${exerciseRows}</ol>`
@@ -1017,6 +1028,66 @@
       $('week').querySelector?.(`[data-unit-exercise="${CSS.escape(exerciseId)}"][data-weight-unit="${unit}"]`)?.focus();
     }
 
+    function openExerciseHistory(button) {
+      const [day, session, index] = button.dataset.exerciseHistory.split('-').map(Number);
+      const exercise = currentResult?.week[day]?.sessions[session]?.exercises[index];
+      if (!exercise) return;
+      closeInfo(false);
+      const entries = historyStore.listDays(workoutProfile).flatMap(({ date, exercises }) =>
+        exercises.filter((entry) => entry.id === exercise.id).map((entry) => ({ ...entry, date })));
+      const unit = weightUnit();
+      $('exercise-history-title').textContent = exercise.name + ' history';
+      const points = [...entries].reverse().map(({ date, weight }) =>
+        ({ date, time: Date.parse(date), weight: H.fromLb(weight, unit) })).filter(({ time }) => Number.isFinite(time));
+      const ceiling = points.reduce((top, point) => Math.max(top, Math.ceil(point.weight / 2) * 2), 2);
+      const first = points[0];
+      const last = points.at(-1);
+      const chart = first ? `<figure class="exercise-weight-chart">
+        <figcaption>Weight over time (${esc(unit)})</figcaption>
+        <div class="exercise-plot">
+          <div class="exercise-plot-scale" aria-hidden="true"><span>${ceiling}</span><span>${ceiling / 2}</span><span>0</span></div>
+          <canvas id="exercise-weight-plot" class="rr-block" width="768" height="256" aria-hidden="true"></canvas>
+          <div class="exercise-plot-dates" aria-hidden="true"><time>${esc(first.date)}</time>${last.date === first.date ? '' : `<time>${esc(last.date)}</time>`}</div>
+        </div>
+      </figure>` : '';
+      $('exercise-history-data').innerHTML = entries.length ? chart + `<table class="exercise-log-table" aria-label="Saved exercise logs">
+        <thead><tr><th scope="col">Date</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col">Weight</th></tr></thead>
+        <tbody>${entries.map((entry) => `<tr><th scope="row"><time>${esc(entry.date)}</time></th><td>${esc(entry.sets)}</td><td>${esc(entry.reps)}</td><td>${esc(H.formatWeight(entry.weight, unit))}</td></tr>`).join('')}</tbody>
+      </table>` : '<p class="empty">No saved logs for this exercise yet.</p>';
+      $('exercise-history').showModal();
+      if (!first) return;
+      const plot = $('exercise-weight-plot');
+      const ctx = plot.getContext?.('2d');
+      if (!ctx) return;
+      const theme = getComputedStyle(plot);
+      const { width, height } = plot;
+      const y = (weight) => height - 12 - weight / ceiling * (height - 24);
+      const x = (time) => first.time === last.time ? width / 2 : 12 + (time - first.time) / (last.time - first.time) * (width - 24);
+      ctx.strokeStyle = theme.getPropertyValue('--border');
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const weight of [0, ceiling / 2, ceiling]) {
+        ctx.moveTo(0, y(weight));
+        ctx.lineTo(width, y(weight));
+      }
+      ctx.stroke();
+      ctx.strokeStyle = ctx.fillStyle = theme.getPropertyValue('--accent');
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      points.forEach(({ time, weight }, i) => i ? ctx.lineTo(x(time), y(weight)) : ctx.moveTo(x(time), y(weight)));
+      ctx.stroke();
+      for (const { time, weight } of points) {
+        ctx.beginPath();
+        ctx.arc(x(time), y(weight), 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    $('exercise-history-close').addEventListener('click', () => $('exercise-history').close());
+    $('exercise-history').addEventListener('close', () => {
+      $('exercise-history-title').textContent = '';
+      $('exercise-history-data').textContent = '';
+    });
     $('week').addEventListener('click', (event) => {
       const unitButton = event.target.closest('[data-weight-unit]');
       if (unitButton) { setWeightUnit(unitButton.dataset.unitExercise, unitButton.dataset.weightUnit); return; }
@@ -1036,6 +1107,8 @@
       if (save) { saveLoggedDay(Number(save.dataset.saveDay)); return; }
       const remove = event.target.closest('[data-remove]');
       if (remove) { removeExercise(...remove.dataset.remove.split('-').map(Number)); return; }
+      const history = event.target.closest('[data-exercise-history]');
+      if (history) { openExerciseHistory(history); return; }
       const button = event.target.closest('[data-info]');
       if (!button) return;
       if (button === infoButton) closeInfo(false);
@@ -1103,6 +1176,7 @@
 
       function show(screen) {
         if ($('history-dialog').open) $('history-dialog').close();
+        if ($('exercise-history').open) $('exercise-history').close();
         ['signin', 'status', 'picker', 'profile', 'week', 'main'].forEach((s) => { $('screen-' + s).hidden = s !== screen; });
       }
 

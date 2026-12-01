@@ -1,5 +1,10 @@
 # Agent handoff log
 
+## 2026-12-01 — Codex added per-exercise history
+
+- A line-chart button beside exercise info opens a dialog with weight over time and every saved log for the selected exercise. The chart uses the profile's preferred unit and the table shows both lb and kg. Dates, values, and the plot are protected in session replay.
+- All 186 tests passed. Reviewed the dialog at 390 px and 1280 px with sample logs. The change is local and pending the Build 4 review.
+
 ## 2026-12-01 — Codex refined swaps and weight units during logging
 
 - The circular-arrows button next to each exercise title opens its swap picker. Each weight field now has an independent lb/kg toggle. Units persist with workout drafts, and mixed-unit logs still save in lb. History keeps its display toggle.

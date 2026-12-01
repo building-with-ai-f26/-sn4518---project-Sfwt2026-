@@ -62,6 +62,47 @@ const fridayExercises = (page) => JSON.parse(page.result()).week[4].sessions[0].
 const changeType = (page, day, type) => page.el('week').listeners.change({ target: { dataset: { typeDay: String(day) }, value: type } });
 const history = (page) => JSON.parse(page.data.get('flexweek:history:a') || 'null');
 
+test('exercise history shows the selected exercise’s saved logs and charts their weights in date order', () => {
+  const data = new Map();
+  const page = loadPlanner(data);
+  const [lift, other] = fridayExercises(page);
+  const store = require('../docs/app/history.js').createHistoryStore({
+    getItem: (key) => data.get(key), setItem: (key, value) => data.set(key, value),
+  });
+  const result = (exercise, sets, reps, weight) => ({ id: exercise.id, name: exercise.name, sets, reps, weight });
+  store.saveDay('a', '2026-10-30', { exercises: [result(lift, 3, 10, 90), result(other, 5, 12, 999)] });
+  store.saveDay('a', '2026-11-06', { exercises: [result(lift, 4, 8, 100)] });
+  store.saveDay('b', '2026-11-12', { exercises: [result(lift, 3, 10, 777)] });
+  page.click('mode-log');
+  page.type(lift.id, 'weight', '888');
+  assert.match(page.week(), /data-info="4-0-0"[^>]*>i<\/button><button[^>]*data-exercise-history="4-0-0"/);
+  const dialog = page.el('exercise-history');
+  dialog.showModal = () => { dialog.open = true; };
+  const plot = page.el('exercise-weight-plot');
+  plot.width = 768;
+  plot.height = 256;
+  const dots = [];
+  plot.getContext = () => ({
+    beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fill() {},
+    arc: (x, y) => dots.push([x, y]),
+  });
+  page.run("globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#000' })");
+  const open = (index) => page.el('week').listeners.click({ target: {
+    closest: (selector) => selector === '[data-exercise-history]' ? { dataset: { exerciseHistory: `4-0-${index}` } } : null,
+  } });
+  open(0);
+  assert.equal(dialog.open, true);
+  assert.equal(page.el('exercise-history-title').textContent, lift.name + ' history');
+  const html = page.el('exercise-history-data').innerHTML;
+  const table = html.slice(html.indexOf('<tbody>'));
+  assert.match(table, /2026-11-06.*<td>4<\/td><td>8<\/td><td>100 lb.*2026-10-30.*<td>3<\/td><td>10<\/td><td>90 lb/);
+  assert.doesNotMatch(html, /999|777|888/);
+  assert.deepEqual(dots.map(([x]) => x), [12, 756]);
+  assert.ok(dots[0][1] > dots[1][1], 'the heavier weight plots higher');
+  open(2);
+  assert.match(page.el('exercise-history-data').innerHTML, /No saved logs/);
+});
+
 test('current-week adjustment adds, drops and changes days, preserves logged days, and expires Monday', () => {
   const page = loadPlanner();
   page.click('mode-log');

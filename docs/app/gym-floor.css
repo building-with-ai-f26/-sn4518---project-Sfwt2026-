@@ -120,6 +120,18 @@ input { caret-color: var(--accent); }
 .gym-lift-heading { display: flex; align-items: center; gap: 10px; }
 .gym-lift-heading h3 { margin: 0; font-size: clamp(1.24rem, 3vw, 1.65rem); letter-spacing: -.02em; }
 .gym-lift-heading .info-btn { width: 32px; height: 32px; flex: 0 0 32px; margin: 0; }
+.exercise-history-btn { display: inline-grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; padding: 0; vertical-align: middle; }
+.day-edit-exercise .exercise-history-btn { margin-inline: 4px; }
+.exercise-weight-chart { margin: 12px 0 18px; }
+.exercise-weight-chart figcaption { margin-bottom: 8px; font-weight: 700; }
+.exercise-plot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; color: var(--muted); font-size: .8rem; }
+.exercise-plot canvas { display: block; width: 100%; height: auto; }
+.exercise-plot-scale { display: flex; flex-direction: column; justify-content: space-between; text-align: right; }
+.exercise-plot-dates { grid-column: 2; display: flex; justify-content: space-between; }
+.exercise-plot-dates time:only-child { margin-inline: auto; }
+.exercise-log-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.exercise-log-table th, .exercise-log-table td { padding: 8px 4px; border-bottom: 1px solid var(--border); }
+.exercise-log-table th[scope="row"] { white-space: nowrap; font-weight: 400; }
 .last-result { margin: 4px 0 10px; color: var(--muted); }
 /* lb/kg switch (logging screen and the History popup): the chosen unit is filled orange. */
 .gym-lift-heading .swap-btn { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
