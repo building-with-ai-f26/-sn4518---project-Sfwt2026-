@@ -165,7 +165,11 @@ input { caret-color: var(--accent); }
 .section-head h2 { margin-bottom: 0; }
 .cta-label { margin: 0; color: var(--select); font-size: .875rem; font-weight: 700; }
 #day-title { font-size: clamp(1.5rem, 4vw, 2rem); }
-#day-back { margin-bottom: 14px; min-height: 44px; }
+.screen-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.screen-heading h2 { margin-bottom: 0; }
+.screen-back { flex: none; min-width: 64px; min-height: 44px; background: #ffe052; border-color: #ffe052; color: #1b1b1a; font-weight: 750; }
+.screen-back:hover { background: #ffed93; border-color: #ffed93; }
+.screen-back:focus-visible { outline-color: #ffe052; }
 #day-actions button, #day-done { min-height: 48px; }
 #day-actions[hidden] { display: none; }
 .day-exercises { margin-bottom: 0; }

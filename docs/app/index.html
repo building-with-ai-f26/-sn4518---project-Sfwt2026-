@@ -241,7 +241,10 @@
     <!-- SCREEN: profile (first screen for a new user; also used to edit) -->
     <section id="screen-profile" class="profile-layout form-only" hidden>
       <div class="card" id="profile-details">
-      <h2 id="profile-title">About you</h2>
+      <div class="screen-heading">
+        <h2 id="profile-title">About you</h2>
+        <button id="profile-cancel" class="screen-back" type="button" hidden>Back</button>
+      </div>
       <p class="hint" style="margin:0 0 16px">Saved to your FlexWeek account.</p>
       <form id="profile-form" novalidate>
         <div class="field" data-field="nickname">
@@ -288,12 +291,14 @@
 
         <div class="actions">
           <button class="primary" type="submit">Save profile</button>
-          <button id="profile-cancel" type="button" hidden>Cancel</button>
         </div>
       </form>
       </div>
       <aside id="profile-history" class="card" aria-labelledby="history-title" hidden style="margin-top:0">
-        <h2 id="history-title">Workout History</h2>
+        <div class="screen-heading">
+          <h2 id="history-title">Workout History</h2>
+          <button id="history-back" class="screen-back" type="button" aria-label="Back to your week" hidden>Back</button>
+        </div>
         <p class="hint" style="margin:0 0 12px">Select a circled date to view the saved workout.</p>
         <div class="history-month-nav">
           <button id="history-prev-month" type="button" aria-label="Previous month">‹</button>
@@ -305,7 +310,6 @@
           <tbody id="history-list" class="ph-no-capture"></tbody>
         </table>
         <p id="history-empty" class="hint" aria-live="polite" hidden>No workouts logged this month.</p>
-        <div class="actions" id="history-actions" hidden><button id="history-back" type="button">Back to Your week</button></div>
       </aside>
       <div id="history-stats" class="history-stats" hidden>
         <section class="card" aria-labelledby="history-types-title">
@@ -332,7 +336,10 @@
 
     <!-- SCREEN: base week (onboarding step 2; also used to edit) -->
     <section id="screen-week" class="card narrow" hidden>
-      <h2 id="week-title">Set up your base workout</h2>
+      <div class="screen-heading">
+        <h2 id="week-title">Set up your base workout</h2>
+        <button id="week-cancel" class="screen-back" type="button" aria-label="Back to your week" hidden>Back</button>
+      </div>
       <p id="week-hint" class="hint" style="margin:0 0 16px"></p>
       <form id="week-form" novalidate>
         <div class="field">
@@ -342,7 +349,6 @@
         <div id="wk-errors"></div>
         <div class="actions">
           <button id="week-save" class="primary" type="submit">Save base workout</button>
-          <button id="week-cancel" type="button" hidden>Cancel</button>
         </div>
       </form>
     </section>
@@ -362,9 +368,11 @@
          While logging or editing a day it becomes a plain card without the photo. -->
     <section class="day-hero" id="day-hero">
       <div class="hero-copy">
-        <button id="day-back" type="button" hidden>Back to your week</button>
         <p id="day-tag" class="hero-tag"></p>
-        <h2 id="day-title" tabindex="-1"></h2>
+        <div class="screen-heading">
+          <h2 id="day-title" tabindex="-1"></h2>
+          <button id="day-back" class="screen-back" type="button" aria-label="Back to your week" hidden>Back</button>
+        </div>
         <p id="day-meta" class="hero-meta"></p>
         <p id="workout-storage-error" class="error" role="alert" hidden></p>
         <div class="actions" id="day-actions">
@@ -668,7 +676,7 @@
 
     function saveWeekAdjustment(week, types) {
       if (week !== WW.calendar().week || week !== workoutRecord.week) {
-        return 'A new week has started. Cancel and reopen Adjust current week.';
+        return 'A new week has started. Go back and reopen Adjust current week.';
       }
       const changed = currentResult.week.flatMap((entry, day) =>
         !loggedDay(day) && (entry.sessions[0]?.type || '') !== types[day] ? [day] : []);
@@ -1383,7 +1391,7 @@
         $('screen-profile').classList.toggle('form-only', !historyOnly);
         $('screen-profile').classList.toggle('history-only', historyOnly);
         $('profile-details').hidden = historyOnly;
-        $('history-actions').hidden = !historyOnly;
+        $('history-back').hidden = !historyOnly;
         $('profile-history').hidden = !rec || !historyOnly;
         $('history-stats').hidden = !rec || !historyOnly;
         show('profile');

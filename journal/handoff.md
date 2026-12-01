@@ -1,5 +1,14 @@
 # Agent handoff log
 
+## 2026-12-01 — Codex added yellow Back buttons to the editors
+
+- Edit Profile, Adjust Current Week, and Edit Base Workout now use the same yellow Back button beside the title. Existing cancel handlers and onboarding visibility rules still apply. All 186 tests passed. Changes are local and ready for Build 4 review.
+
+## 2026-12-01 — Codex moved Back buttons to the screen titles
+
+- The workout screen and Workout History now place a yellow Back button beside the title. The same navigation handlers and visibility conditions are used.
+- All 186 tests passed. Checked both title rows at phone and desktop widths in local previews. Changes are ready for the Build 4 review.
+
 ## 2026-12-01 — Codex added per-exercise history
 
 - A line-chart button beside exercise info opens a dialog with weight over time and every saved log for the selected exercise. The chart uses the profile's preferred unit and the table shows both lb and kg. Dates, values, and the plot are protected in session replay.
