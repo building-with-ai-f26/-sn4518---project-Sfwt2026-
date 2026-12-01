@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { dateOf, readResult, createHistoryStore, summarizeActivity } = require('../docs/app/history.js');
+const H = require('../docs/app/history.js');
 
 const memory = () => {
   const data = new Map();
@@ -121,4 +122,40 @@ test('typed numbers are kept as a draft per person and date until cleared', () =
   assert.deepEqual(store.loadDraft('a', '2026-11-20'), {});
   storage.setItem('flexweek:draft:a:2026-11-20', '{');
   assert.deepEqual(store.loadDraft('a', '2026-11-20'), {});
+});
+
+test('lb/kg: weights are saved in lb and shown in the chosen unit with the other in brackets', () => {
+  assert.equal(H.formatWeight(135, 'lb'), '135 lb (61.2 kg)');
+  assert.equal(H.formatWeight(135, 'kg'), '61.2 kg (135 lb)');
+  assert.equal(H.formatWeight(H.toLb(60, 'kg'), 'kg'), '60 kg (132.3 lb)');
+  assert.equal(H.formatWeight(0, 'kg'), '0 kg', 'bodyweight: no brackets');
+  assert.equal(H.formatWeight(100), '100 lb (45.4 kg)', 'lb when no unit is given');
+  assert.equal(H.fromLb(H.toLb(42.5, 'kg'), 'kg'), 42.5);
+  assert.equal(H.toLb(100, 'lb'), 100);
+});
+
+test('readResult reads the Weight box in the chosen unit, with that unit\'s limit', () => {
+  const kg = H.readResult({ reps: '5', weight: '60' }, 3, 'kg');
+  assert.equal(kg.ok, true);
+  assert.ok(Math.abs(kg.result.weight - 132.277) < 0.001);
+  assert.deepEqual(H.readResult({ reps: '5', weight: '60' }, 3).result, { sets: 3, reps: 5, weight: 60 }, 'lb by default');
+  assert.deepEqual(H.readResult({ reps: '5', weight: '950' }, 3, 'kg'), { ok: false, error: 'Weight (kg) must be a number from 0 to 907.' });
+  assert.equal(H.readResult({ reps: '5', weight: '950' }, 3, 'lb').ok, true);
+});
+
+test('the lb/kg choice is saved per person; unset, it follows the profile\'s units', () => {
+  const data = new Map();
+  const s = { getItem: (k) => (data.has(k) ? data.get(k) : null), setItem: (k, v) => data.set(k, String(v)), removeItem: (k) => data.delete(k) };
+  const store = H.createHistoryStore(s);
+  assert.equal(store.preferredUnit('a'), 'lb', 'no profile: lb');
+  data.set('flexweek:profile:a', JSON.stringify({ profile: { units: 'metric' } }));
+  data.set('flexweek:profile:b', JSON.stringify({ profile: { units: 'imperial' } }));
+  assert.equal(store.preferredUnit('a'), 'kg');
+  assert.equal(store.preferredUnit('b'), 'lb');
+  store.saveUnit('a', 'lb');
+  store.saveUnit('b', 'stone'); // ignored
+  assert.equal(store.preferredUnit('a'), 'lb', 'a saved choice wins');
+  assert.equal(store.loadUnit('b'), null);
+  data.set('flexweek:weightUnit:b', 'grams');
+  assert.equal(store.preferredUnit('b'), 'lb', 'an unreadable choice falls back');
 });

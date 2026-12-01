@@ -83,3 +83,16 @@ test('history shows one Monday-first month, with only its logged days clickable'
   assert.deepEqual(dates(), []);
   assert.equal(p.$('history-empty').hidden, false);
 });
+
+test('the saved-workout popup shows both units and has the lb/kg switch', () => {
+  const p = page();
+  p.store.saveDay('a', '2026-11-16', { workoutTypes: ['upper'], exercises: [{ id: 'bench', name: 'Bench', sets: 3, reps: 8, weight: 135 }] });
+  p.open('2026-11-16');
+  assert.match(p.$('history-dialog-results').innerHTML, /135 lb \(61\.2 kg\)/);
+  assert.match(p.$('history-dialog-unit').innerHTML, /data-weight-unit="lb" aria-pressed="true"/);
+  p.$('history-dialog-unit').listeners.click({ target: { closest: () => ({ dataset: { weightUnit: 'kg' } }) } });
+  assert.match(p.$('history-dialog-results').innerHTML, /61\.2 kg \(135 lb\)/);
+  assert.match(p.$('history-dialog-unit').innerHTML, /data-weight-unit="kg" aria-pressed="true"/);
+  assert.equal(p.store.loadUnit('a'), 'kg', 'the choice is saved for the logging screen too');
+  assert.equal(p.store.loadDay('a', '2026-11-16').exercises[0].weight, 135, 'the saved workout is unchanged');
+});

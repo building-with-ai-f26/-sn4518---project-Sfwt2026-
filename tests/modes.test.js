@@ -493,3 +493,69 @@ test('saved workout text from storage is shown as text, never run as HTML', () =
   assert.doesNotMatch(shown, /<img/);
   assert.match(shown, /&lt;img src=x onerror=alert\(1\)&gt;/);
 });
+
+// Pressing lb or kg on the logging screen.
+const pressUnit = (page, unit) => page.el('week').listeners.click({ target: {
+  closest: (selector) => (selector === '[data-weight-unit]' ? { dataset: { weightUnit: unit } } : null) } });
+
+test('lb/kg switch converts typed weights, saves in lb, shows both units and is remembered', () => {
+  const page = loadPlanner();
+  page.click('mode-log');
+  const id = fridayExercises(page)[0].id;
+  assert.match(page.week(), /Weight \(lb\)/);
+  assert.match(page.week(), /data-weight-unit="lb"[^>]*aria-pressed="true"/);
+  page.type(id, 'reps', '5');
+  page.type(id, 'weight', '100');
+  const draft = () => JSON.parse(page.data.get(`flexweek:draft:a:${FRIDAY}`))[id];
+
+  pressUnit(page, 'kg');
+  assert.match(page.week(), /Weight \(kg\)/);
+  assert.match(page.week(), /data-weight-unit="kg"[^>]*aria-pressed="true"/);
+  assert.equal(draft().weight, '45.36', 'the typed 100 lb is now shown in kg');
+  assert.equal(page.data.get('flexweek:weightUnit:a'), 'kg');
+  pressUnit(page, 'lb');
+  assert.equal(draft().weight, '100', 'and back without drifting');
+
+  pressUnit(page, 'kg');
+  page.save(4);
+  const saved = history(page).days[FRIDAY].exercises[0];
+  assert.ok(Math.abs(saved.weight - 100) < 0.01, `saved in lb: ${saved.weight}`);
+  assert.match(page.week(), /45\.4 kg \(100 lb\)/);
+
+  const reopened = loadPlanner(page.data);
+  reopened.click('mode-log');
+  assert.match(reopened.week(), /data-weight-unit="kg"[^>]*aria-pressed="true"/, 'the choice is remembered');
+  pressUnit(reopened, 'lb'); // on the saved day: only the display changes
+  assert.match(reopened.week(), /100 lb \(45\.4 kg\)/);
+  assert.equal(reopened.data.has(`flexweek:draft:a:${FRIDAY}`), false, 'no draft is written for a saved day');
+});
+
+test('the lb/kg switch starts on kg for a cm/kg profile, and Last logged shows both units', () => {
+  const data = new Map([['flexweek:profile:a', JSON.stringify({ profile: { units: 'metric' } })]]);
+  const page = loadPlanner(data);
+  page.click('mode-log');
+  assert.match(page.week(), /Weight \(kg\)/);
+  const id = fridayExercises(page)[0].id;
+  page.type(id, 'reps', '8');
+  page.type(id, 'weight', '60');
+  page.save(4);
+  assert.ok(Math.abs(history(page).days[FRIDAY].exercises[0].weight - 132.277) < 0.01, '60 kg is saved as lb');
+
+  // A week later the same exercise shows last time's weight in kg, with lb in brackets.
+  const next = loadPlanner(page.data, new Date(2026, 10, 20, 12));
+  next.click('mode-log');
+  assert.match(next.week(), /Last logged · 3 sets × 8 reps · 60 kg \(132\.3 lb\)|Last logged · \d+ sets × 8 reps · 60 kg \(132\.3 lb\)/);
+  assert.match(next.week(), /placeholder="60"/);
+});
+
+test('a kg weight over the limit is refused with the kg limit', () => {
+  const data = new Map([['flexweek:weightUnit:a', 'kg']]);
+  const page = loadPlanner(data);
+  page.click('mode-log');
+  const id = fridayExercises(page)[0].id;
+  page.type(id, 'reps', '5');
+  page.type(id, 'weight', '950');
+  page.save(4);
+  assert.match(page.week(), /Weight \(kg\) must be a number from 0 to 907/);
+  assert.equal(history(page), null);
+});

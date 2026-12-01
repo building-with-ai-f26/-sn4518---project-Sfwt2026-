@@ -420,6 +420,7 @@
       <button id="history-dialog-close" type="button" autofocus>Close</button>
     </header>
     <p id="history-dialog-type"></p>
+    <div id="history-dialog-unit"></div>
     <div id="history-dialog-results"></div>
   </dialog>
 
@@ -444,6 +445,14 @@
     let historyStore = null;
     let drafts = {};
     let logError = ''; // why the last "Save Logged Day" failed, shown under the selected day
+    // lb/kg: weights are saved in lb; this is only what people type and see. A saved choice wins,
+    // otherwise the profile's units decide (history.js preferredUnit). Read on every draw, so a switch
+    // made in Workout History shows up here too.
+    // Rounds a converted weight for a box or hint: up to 2 decimals, so lb -> kg -> lb comes back unchanged.
+    const roundUnit = (n) => Math.round(n * 100) / 100;
+    const weightUnit = () => historyStore.preferredUnit(workoutProfile);
+    const unitSwitch = (unit) => `<div class="unit-switch" role="group" aria-label="Weight unit">${H.WEIGHT_UNITS.map((u) =>
+      `<button type="button" data-weight-unit="${u}" aria-pressed="${u === unit}">${u}</button>`).join('')}</div>`;
     const dayDate = (dayIndex) => H.dateOf(workoutRecord.week, dayIndex);
     const loggedDay = (dayIndex) => historyStore.loadDay(workoutProfile, dayDate(dayIndex));
     function draftFor(date) {
@@ -538,7 +547,11 @@
         const logging = log && !logged && w.sessions.length > 0; // show the boxes and the Save button
         const draft = logging ? draftFor(dayDate(dayIndex)) : null;
         if (logged) parts.push('<span class="chip logged">Logged ✓</span>');
-        if (logging) parts.push('<p class="hint">Leave reps and weight blank or zero to skip an exercise.</p>');
+        const unit = weightUnit();
+        // The lb/kg switch: while logging, and on a saved day to read its weights in the other unit.
+        if (log && w.sessions.length) {
+          parts.push(`<div class="log-unit-row">${logging ? '<p class="hint">Leave reps and weight blank or zero to skip an exercise.</p>' : ''}${unitSwitch(unit)}</div>`);
+        }
         if (editable) {
           const type = w.sessions[0]?.type || '';
           parts.push(`<section class="modify-entire-day" aria-labelledby="modify-day-heading">
@@ -578,13 +591,15 @@
             let boxes = '';  // while logging: the three boxes, in their own full-width row
             if (logged) {
               const x = logged.exercises.find((done) => done.id === e.id);
-              result = `<span class="logged-result">${x ? `${esc(x.sets)} sets × ${esc(x.reps)} reps · ${esc(x.weight)} lb` : 'Skipped'}</span>`;
+              result = `<span class="logged-result">${x ? `${esc(x.sets)} sets × ${esc(x.reps)} reps · ${esc(H.formatWeight(x.weight, unit))}` : 'Skipped'}</span>`;
             } else if (logging) {
               const last = historyStore.lastResult(workoutProfile, e.id);
               const typed = draft[e.id] || {};
-              const box = (field, label) => `<label class="log-box">${label}<input type="number" inputmode="decimal" min="0" data-log-field="${field}" data-log-exercise="${esc(e.id)}" value="${esc(typed[field] || '')}" placeholder="${last ? esc(last[field]) : '–'}" aria-label="${label} for ${esc(e.name)}"></label>`;
-              boxes = `<div class="log-boxes">${box('sets', 'Sets')}${box('reps', 'Reps')}${box('weight', 'Weight (lb)')}</div>`;
-              result = last ? `<p class="last-result">Last logged · ${esc(last.sets)} sets × ${esc(last.reps)} reps · ${esc(last.weight)} lb</p>` : '';
+              // The last weight is saved in lb; the Weight box's hint shows it in the chosen unit.
+              const hintFor = (field) => (field === 'weight' ? roundUnit(H.fromLb(last.weight, unit)) : last[field]);
+              const box = (field, label) => `<label class="log-box">${label}<input type="number" inputmode="decimal" min="0" data-log-field="${field}" data-log-exercise="${esc(e.id)}" value="${esc(typed[field] || '')}" placeholder="${last ? esc(hintFor(field)) : '–'}" aria-label="${label} for ${esc(e.name)}"></label>`;
+              boxes = `<div class="log-boxes">${box('sets', 'Sets')}${box('reps', 'Reps')}${box('weight', `Weight (${unit})`)}</div>`;
+              result = last ? `<p class="last-result">Last logged · ${esc(last.sets)} sets × ${esc(last.reps)} reps · ${esc(H.formatWeight(last.weight, unit))}</p>` : '';
             }
             const control = logged ? '<small>Logged</small>' : !editable ? '<small>Read-only</small>' : choices.length
               ? `<select data-swap-day="${dayIndex}" data-swap-session="${sessionIndex}" data-swap-exercise="${exerciseIndex}" aria-label="Swap ${esc(e.name)}">
@@ -771,7 +786,7 @@
       const exercises = [];
       for (const s of currentResult.week[dayIndex].sessions) {
         for (const e of s.exercises) {
-          const r = H.readResult(draft[e.id], e.sets);
+          const r = H.readResult(draft[e.id], e.sets, weightUnit());
           if (!r.ok) { logError = `${e.name}: ${r.error}`; renderResult(currentResult); return; }
           if (r.result) exercises.push({ id: e.id, name: e.name, ...r.result });
         }
@@ -971,7 +986,31 @@
       $('exercise-info-close').focus();
     }
 
+    // The lb/kg switch: converts any weights already typed for this day, then remembers the choice.
+    function setWeightUnit(unit) {
+      const old = weightUnit();
+      if (unit === old || !H.WEIGHT_UNITS.includes(unit)) return;
+      const date = dayDate(selectedDay);
+      const draft = loggedDay(selectedDay) ? null : draftFor(date); // a saved day has no draft to convert
+      const converted = draft && Object.values(draft).filter((typed) => {
+        const raw = typed && typed.weight != null ? String(typed.weight).trim() : '';
+        const n = Number(raw);
+        if (raw === '' || !Number.isFinite(n)) return false;
+        typed.weight = String(roundUnit(H.fromLb(H.toLb(n, old), unit)));
+        return true;
+      }).length;
+      try {
+        if (converted) historyStore.saveDraft(workoutProfile, date, draft);
+        historyStore.saveUnit(workoutProfile, unit);
+      } catch (_) { /* kept in memory while the page is open */ }
+      logError = '';
+      renderResult(currentResult);
+      $('week').querySelector?.(`[data-weight-unit="${unit}"]`)?.focus();
+    }
+
     $('week').addEventListener('click', (event) => {
+      const unitButton = event.target.closest('[data-weight-unit]');
+      if (unitButton) { setWeightUnit(unitButton.dataset.weightUnit); return; }
       const save = event.target.closest('[data-save-day]');
       if (save) { saveLoggedDay(Number(save.dataset.saveDay)); return; }
       const remove = event.target.closest('[data-remove]');
@@ -1195,19 +1234,35 @@
         return types.join(' + ') || 'Logged workout';
       }
 
-      function openHistoryDay(date) {
-        if (!editingId) return;
-        const day = H.createHistoryStore(storage).loadDay(editingId, date);
-        if (!day) return;
-        $('history-dialog-title').textContent = historyDate(date);
+      let historyDayOpen = null;
+      function renderHistoryDay() {
+        const day = H.createHistoryStore(storage).loadDay(editingId, historyDayOpen);
+        if (!day) return false;
+        const unit = H.createHistoryStore(storage).preferredUnit(editingId); // shared with the logging screen
+        $('history-dialog-title').textContent = historyDate(historyDayOpen);
         $('history-dialog-type').textContent = historyType(day);
         const completed = day.exercises.filter((exercise) => exercise.reps > 0);
+        $('history-dialog-unit').innerHTML = completed.length
+          ? `<div class="unit-switch" role="group" aria-label="Weight unit">${H.WEIGHT_UNITS.map((u) =>
+            `<button type="button" data-weight-unit="${u}" aria-pressed="${u === unit}">${u}</button>`).join('')}</div>` : '';
         $('history-dialog-results').innerHTML = completed.length
           ? '<ul class="history-exercises">' + completed.map((e) =>
-            `<li><strong>${esc(e.name)}</strong><span>${esc(e.sets)} sets &times; ${esc(e.reps)} reps &middot; ${esc(e.weight)} lb</span></li>`).join('') + '</ul>'
+            `<li><strong>${esc(e.name)}</strong><span>${esc(e.sets)} sets &times; ${esc(e.reps)} reps &middot; ${esc(H.formatWeight(e.weight, unit))}</span></li>`).join('') + '</ul>'
           : '<p class="empty">No exercises with more than 0 reps were saved for this day.</p>';
-        $('history-dialog').showModal();
+        return true;
       }
+      function openHistoryDay(date) {
+        if (!editingId) return;
+        historyDayOpen = date;
+        if (renderHistoryDay()) $('history-dialog').showModal();
+      }
+      $('history-dialog-unit').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-weight-unit]');
+        if (!button || !editingId) return;
+        try { H.createHistoryStore(storage).saveUnit(editingId, button.dataset.weightUnit); } catch (_) { /* not saved: the popup stays in the old unit */ }
+        renderHistoryDay();
+        $('history-dialog-unit').querySelector?.(`[data-weight-unit="${button.dataset.weightUnit}"]`)?.focus();
+      });
 
       $('history-list').addEventListener('click', (event) => {
         const button = event.target.closest('[data-history-date]');
