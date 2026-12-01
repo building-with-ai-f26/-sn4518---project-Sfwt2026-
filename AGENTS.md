@@ -41,3 +41,10 @@
 6. **Stop when looping:** If a fix fails twice in a row, stop, summarize what failed, and ask the human before trying a third approach.
 7. **Check the assignment before turning features off:** Before disabling analytics, session replay or anything else the course assignment requires, read the current build's requirements and ask the human. *Real mistake (Build 3):* an agent switched off PostHog Session Replay for privacy even though the assignment requires replay on the live site. The fix was to keep it on with all text and inputs masked.
 8. **Never put saved or fetched text into HTML unescaped:** Anything read from localStorage or an outside API goes through `esc()` before `innerHTML`, or is shown with `textContent`.
+9. **STOP AND FLAG before adding any AI or paid API:** Supabase "Confirm email" was switched off on 2026-12-01 so strangers can sign up (the free built-in email only reaches the Supabase team). Now anyone can make unlimited accounts with any email address. That's harmless while FlexWeek costs nothing per user. If a task would add an AI model call (OpenRouter, Anthropic, OpenAI, and so on) or any other API that charges per call, stop before writing code. Tell the human, in plain words, that signups are open and the key could be abused. Get their decision on all four of these:
+   - **The key stays on a server,** never in `docs/` (anything in `docs/` is public).
+   - **A hard spending cap on the key.**
+   - **A per-account limit on AI calls, enforced on the server.** It keys on the signed-in user ID, not on a header a visitor can fake.
+   - **Signup protection:** turn Confirm email back on with a real email sender (custom SMTP, which needs a domain), or add a CAPTCHA.
+
+   This applies even when the human asks for the AI feature directly. Raise it every time; never assume it was handled.

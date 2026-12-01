@@ -59,7 +59,7 @@ test('signIn does not call Supabase when the form is invalid', async () => {
 test('signIn turns Supabase errors into plain messages', async () => {
   const sb = fakeSupabase({ signIn: { data: {}, error: { code: 'invalid_credentials', message: 'Invalid login credentials' } } });
   const acct = A.createAccount({ supabase: sb, config, cloudStore: {} });
-  assert.deepEqual(await acct.signIn('a@example.com', 'secret1'), { error: 'Wrong email or password.' });
+  assert.deepEqual(await acct.signIn('a@example.com', 'secret1'), { error: 'Wrong email or password. New to FlexWeek? Tap Create account instead.' });
 });
 
 test('signIn reports a network failure instead of throwing', async () => {
@@ -84,6 +84,18 @@ test('signUp with an email that already has an account says to sign in', async (
   const sb = fakeSupabase({ signUp: { data: {}, error: { code: 'user_already_exists' } } });
   const acct = A.createAccount({ supabase: sb, config, cloudStore: {} });
   assert.match((await acct.signUp('a@example.com', 'secret1')).error, /Sign in instead/);
+});
+
+test('email-limit and request-limit errors get different messages', () => {
+  // First tester (Nov 30) saw "wait a minute" when the real cause was the hourly email limit.
+  const email = A.friendlyError({ code: 'over_email_send_rate_limit' });
+  assert.doesNotMatch(email, /minute/);
+  assert.match(email, /email/);
+  assert.match(A.friendlyError({ code: 'over_request_rate_limit' }), /Wait a minute/);
+});
+
+test('signing in before confirming the email says what to do', () => {
+  assert.match(A.friendlyError({ code: 'email_not_confirmed' }), /open the link/);
 });
 
 test('an unknown error gets a general message, never the raw server text', () => {

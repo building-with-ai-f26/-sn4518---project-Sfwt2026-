@@ -2,10 +2,11 @@
  * FlexWeek — accounts: sign in, create an account, sign out, and open the
  * signed-in user's saved data (cloudstore.js).
  *
- * Sign-in is email + password through Supabase Auth. "Confirm email" is on in
- * the Supabase project, so a new account gets no session until its owner
- * clicks the emailed link; signUp then asks them to confirm and sign in. Each
- * account holds one FlexWeek profile.
+ * Sign-in is email + password through Supabase Auth. "Confirm email" is off in
+ * the Supabase project (since 2026-12-01: the free built-in email only reaches
+ * the project team), so sign-up signs the person straight in. If it is ever
+ * switched back on, signUp asks them to confirm and sign in. Each account
+ * holds one FlexWeek profile.
  *
  * supabase-js keeps the session (an access token that renews itself) in this
  * browser's localStorage, so a reload stays signed in. See SECURITY.md for the
@@ -22,14 +23,17 @@
 
   // Supabase Auth error codes -> what to tell the person. Anything else gets a general message.
   const MESSAGES = {
-    invalid_credentials: 'Wrong email or password.',
+    invalid_credentials: 'Wrong email or password. New to FlexWeek? Tap Create account instead.',
     user_already_exists: 'An account with this email already exists. Sign in instead.',
     email_exists: 'An account with this email already exists. Sign in instead.',
     weak_password: `Password must be at least ${MIN_PASSWORD} characters.`,
     email_address_invalid: 'That email address is not valid.',
     validation_failed: 'Check the email address and password.',
+    // Only happens if "Confirm email" is switched back on. Testers on Nov 29-30 got "Something went wrong" here.
+    email_not_confirmed: 'Confirm your email first: open the link we sent you, then sign in.',
     over_request_rate_limit: 'Too many tries. Wait a minute and try again.',
-    over_email_send_rate_limit: 'Too many tries. Wait a minute and try again.',
+    // The email service hit its hourly limit: waiting a minute won't help, so don't promise it will.
+    over_email_send_rate_limit: 'We could not send the sign-up email right now. Please try again later.',
   };
 
   function friendlyError(error) {
