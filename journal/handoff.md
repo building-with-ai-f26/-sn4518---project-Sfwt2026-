@@ -1,5 +1,36 @@
 # Agent handoff log
 
+## 2026-12-01 — Wrote the Build 4 Track B product page
+
+- Updated `docs/index.html` with five-tester results, Auth-log timings, three before/after fixes, the PostHog replay screenshot, and the tester-driven changes to PRD v4. Recorded the user's Build 4 total of 8 hours and $0. The page links to the live app, and the combined submission image remains a separate upload.
+- Verified all 13 page images, including nine Build 4 images, and checked for horizontal overflow at 390 px and 1280 px. Captured phone previews locally. All 186 Node tests passed. The `build4-evidence` PR is for user review before merging or submitting to Icerynk.
+
+## 2026-12-01 — Prepared Build 4 evidence for Track B
+
+- The final three fixes are sign-up, the seven-day base workout editor, and per-exercise history. The base workout tester was trying to include weekends and reported that weekend days were hard to find and newly added days could appear out of order. Back buttons and in-workout swaps were also shipped from tester comments.
+- Created the cropped phone evidence and `docs/evidence/build4-submission.png`. The historical Edit Lower capture used the parent of `4cde4c4` at 393 CSS pixels with a fake signed-in client and sample week. Claude added `exercise-history-button-desktop.png` to the raw screenshot folder as an after reference for the orange circle. The raw folder is ignored.
+- Added `docs/evidence/posthog-replays.png` and placed it above the three fixes in `build4-submission.png`. The crop retains the recordings list and player, with masked credentials and visible pseudonymous IDs, timestamps, and device indicators. The selected row timestamp differs from the logged tester incident, so the caption describes the sign-up block without assigning the replay to a tester.
+- The sign-up captures mask credentials and body values. The history popup preserves workout dates and lifted weights. Round 3 can update `docs/index.html` and record 8 additional hours and $0 spend.
+
+## 2026-12-01 — Confirmed Track B tester feedback and reviewed phone captures
+
+- The user confirmed that today's edits came from tester comments and that testers had trouble leaving every screen that received a yellow Back button. The top three write-up candidates are sign-up, seven-day base workout editing, and easier-to-find Back buttons.
+- Reviewed `gitignore screenshots/`. The Edit base workout before/after captures show both the seven-day layout and the move from Cancel below the form to Back beside the title. The after folder also shows Back on the active workout and the day editor. Workout History, Adjust current week, and Edit profile have before captures only in this folder.
+
+## 2026-12-01 — Codex reviewed the stopping point
+
+- Local `main` matches `origin/main` at `7c29f07`. Only this handoff has tracked edits. The exercise-swap improvement is still an idea. Build 4 next needs the Track B write-up with actual hours and spending, a signed-in live phone check, and Icerynk submission.
+
+## 2026-12-01 — Future improvement for exercise swaps
+
+- The swap menu puts exercises that fit the workout category first, then shows every other equipment-compatible exercise in one long group. That makes a specific exercise hard to find. Keep the workout matches first and explore grouping the remaining options by primary muscle or adding search by exercise name. Check how quickly someone can find an off-category swap on a phone.
+
+## 2026-12-01 — Codex merged and verified the Build 4 app deployment
+
+- Committed the yellow Back buttons as `b350e39`, then merged `signup-messages` into `main` in [PR #22](https://github.com/building-with-ai-f26/-sn4518---project-Sfwt2026-/pull/22), merge commit `7c29f07`. All 186 local tests passed. GitHub reported no pre-merge checks.
+- The [Pages deployment](https://github.com/building-with-ai-f26/-sn4518---project-Sfwt2026-/actions/runs/46757764141) succeeded. The [live app](https://building-with-ai-f26.github.io/-sn4518---project-Sfwt2026-/app/) and stylesheet returned HTTP 200. The live assets contain the yellow Back buttons and exercise history, and the sign-in page rendered at 390 px. The signed-in screens were checked in local previews, not on a signed-in live phone.
+- Local `main` was fast-forwarded to the merge. Next, complete the Track B write-up with actual hours and spending, check the signed-in live pages on a phone, and submit via Icerynk. Icerynk MCP login was still blocked at OAuth discovery.
+
 ## 2026-12-01 — Codex added yellow Back buttons to the editors
 
 - Edit Profile, Adjust Current Week, and Edit Base Workout now use the same yellow Back button beside the title. Existing cancel handlers and onboarding visibility rules still apply. All 186 tests passed. Changes are local and ready for Build 4 review.

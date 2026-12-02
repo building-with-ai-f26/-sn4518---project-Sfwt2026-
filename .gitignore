@@ -13,6 +13,7 @@ credentials.json
 .cursor/
 .opencode/
 /build3-slides.md
+/gitignore screenshots/
 
 # Dependencies & Virtual Environments
 node_modules/
