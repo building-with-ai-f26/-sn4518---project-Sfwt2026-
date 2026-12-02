@@ -201,6 +201,13 @@
     <p id="storage-notice" class="notice" hidden>This browser won't keep you signed in, so you'll need to sign in again next time. Your data is still saved to your account.</p>
 
     <!-- SCREEN: sign in (shown when nobody is signed in) -->
+    <section id="screen-showcase" class="card narrow" hidden>
+      <h2>Welcome to FlexWeek</h2>
+      <p>For this demo, you’re Mr. TrialUser, 25 years old, prioritizing biceps growth over anything.</p>
+      <p class="hint">Explore four training days and six months of sample workout history.</p>
+      <button id="showcase-continue" class="primary" type="button">Continue</button>
+    </section>
+
     <section id="screen-signin" class="card narrow" hidden>
       <h2>Sign in</h2>
       <p class="hint" style="margin:0 0 16px">Your profile and workouts are saved to your FlexWeek account, so you can open them on any device.</p>
@@ -452,6 +459,8 @@
     let resultEquipment = null;
     const WW = window.FlexWeekWorkoutWeek;
     const H = window.FlexWeekHistory;
+    const showcase = window.FlexWeekShowcaseMode = Boolean(window.location?.search &&
+      new URLSearchParams(window.location.search).get('demo') === 'showcase');
     let workoutStore = null;
     let workoutProfile = null;
     let workoutRecord = null;
@@ -719,7 +728,7 @@
     function openWorkout(resetTemporary = false) {
       const today = WW.calendar();
       if (!workoutRecord || workoutRecord.week !== today.week) mode = 'preview';
-      selectedDay = today.day;
+      selectedDay = showcase ? state.plan[0].day : today.day;
       todayIndex = today.day;
       workoutRecord = workoutStore.load(workoutProfile, today.week);
       const fresh = adjustWeek({ basePlan: state.plan, daysAvailable: state.plan.length, activities: [], equipment: 'full', preserveDays: true });
@@ -756,7 +765,8 @@
       currentResult = workoutRecord.result;
       resultEquipment = workoutRecord.equipment;
       saveWorkout();
-      $('week-context').textContent = 'Week of ' + today.week + ' · Saved to your account.';
+      $('week-context').textContent = 'Week of ' + today.week +
+        (showcase ? ' · Showcase demo · Sample data' : ' · Saved to your account.');
       renderResult(currentResult);
     }
 
@@ -1162,6 +1172,7 @@
   <script src="account.js"></script>
   <script src="profile.js"></script>
   <script src="baseweek.js"></script>
+  <script src="showcase.js"></script>
   <script>
     // ---- Sign in, then onboarding: step 1 profile, step 2 base week (saved to the signed-in user's account) ----
     (function () {
@@ -1185,7 +1196,7 @@
       function show(screen) {
         if ($('history-dialog').open) $('history-dialog').close();
         if ($('exercise-history').open) $('exercise-history').close();
-        ['signin', 'status', 'picker', 'profile', 'week', 'main'].forEach((s) => { $('screen-' + s).hidden = s !== screen; });
+        ['showcase', 'signin', 'status', 'picker', 'profile', 'week', 'main'].forEach((s) => { $('screen-' + s).hidden = s !== screen; });
       }
 
       // Form fields as a plain object. `goal` is missing when no radio is checked; validateProfile reports it.
@@ -1579,6 +1590,20 @@
         if (current && store.loadProfile(current)) openMain(current);
         else if (first) openMain(first.id);
         else openProfile(null);
+      }
+
+      if (window.FlexWeekShowcaseMode) {
+        $('sign-out').hidden = true;
+        $('showcase-continue').addEventListener('click', () => {
+          storage = window.FlexWeekShowcase.createShowcaseStore();
+          store = createStore(storage);
+          weekStore = BW.createWeekStore(storage);
+          begin();
+          $('view-history').focus();
+        });
+        show('showcase');
+        $('showcase-continue').focus();
+        return;
       }
 
       // ---- Accounts (account.js, cloudstore.js) ----

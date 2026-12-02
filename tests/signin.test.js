@@ -78,7 +78,7 @@ function element() {
   };
 }
 
-async function loadPage({ supabase, local = memStorage(), withPlanner = false }) {
+async function loadPage({ supabase, local = memStorage(), withPlanner = false, search = '' }) {
   const html = fs.readFileSync(require.resolve('../docs/app/index.html'), 'utf8');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   const script = scripts.find((s) => s.includes('FlexWeekAccount'));
@@ -97,7 +97,7 @@ async function loadPage({ supabase, local = memStorage(), withPlanner = false })
   const window = {
     supabase,
     localStorage: local,
-    location: { reload() { reloaded += 1; } },
+    location: { search, reload() { reloaded += 1; } },
     addEventListener() {},
     FlexWeekSupabaseConfig: { url: 'https://example.supabase.co', publishableKey: 'sb_publishable_test' },
     FlexWeekAccount: require('../docs/app/account.js'),
@@ -108,6 +108,7 @@ async function loadPage({ supabase, local = memStorage(), withPlanner = false })
   const context = vm.createContext({
     window, document: { getElementById: el, addEventListener() {}, visibilityState: 'visible' },
     FormData: class { entries() { return []; } },
+    URLSearchParams,
     SESSION_TYPES: {}, H: {},
     setBasePlan: (week, id, storage) => plans.push({ week, id, storage }),
   });
@@ -119,14 +120,35 @@ async function loadPage({ supabase, local = memStorage(), withPlanner = false })
       FlexWeekWger: require('../docs/app/wger.js'),
       FlexWeekHistory: require('../docs/app/history.js'),
     });
+    vm.runInContext(fs.readFileSync(require.resolve('../docs/app/showcase.js'), 'utf8'), context);
     vm.runInContext(scripts.find((s) => s.includes('function setBasePlan')), context);
   }
   vm.runInContext(script, context);
   const settle = () => new Promise((r) => setTimeout(r, 0));
   await settle();
-  const visible = () => ['signin', 'status', 'picker', 'profile', 'week', 'main'].filter((s) => !el('screen-' + s).hidden);
-  return { el, plans, visible, settle, local, reloaded: () => reloaded };
+  const visible = () => ['showcase', 'signin', 'status', 'picker', 'profile', 'week', 'main'].filter((s) => !el('screen-' + s).hidden);
+  return { el, plans, visible, settle, local, window, reloaded: () => reloaded };
 }
+
+test('showcase opens a four-day plan with 26 weeks of isolated sample history without Supabase', async () => {
+  const local = memStorage();
+  const page = await loadPage({ local, withPlanner: true, search: '?demo=showcase' });
+  assert.deepEqual(page.visible(), ['showcase']);
+  page.el('showcase-continue').listeners.click();
+  assert.deepEqual(page.visible(), ['main']);
+  assert.match(page.el('who').innerHTML, /Mr\. TrialUser/);
+  assert.match(page.el('week-context').textContent, /Sample data/);
+  assert.equal(page.el('sign-out').hidden, true);
+  assert.equal(local.length, 0);
+  const store = page.window.FlexWeekShowcase.createShowcaseStore(new Date(2026, 11, 2));
+  const id = P.createStore(store).getCurrentId();
+  assert.equal(BW.createWeekStore(store).loadWeek(id).length, 4);
+  const days = page.window.FlexWeekHistory.createHistoryStore(store).listDays(id);
+  assert.equal(days.length, 104);
+  assert.equal(days.filter((day) => day.exercises.some((e) => e.id === 'Incline_Dumbbell_Curl')).length, 52);
+  store.setItem('demo-edit', 'local change');
+  assert.equal(page.window.FlexWeekShowcase.createShowcaseStore().getItem('demo-edit'), null);
+});
 
 test('signed out: the app opens on the sign-in screen and loads no data', async () => {
   const supabase = fakeSupabase();
