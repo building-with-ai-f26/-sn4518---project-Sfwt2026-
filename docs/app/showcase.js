@@ -32,13 +32,15 @@
     workoutWeek.createWorkoutStore(storage).save(id, {
       version: 1, week: workoutWeek.calendar(now).week, equipment: 'full', basePlan, result: plan,
     });
-    for (let weeksAgo = 26; weeksAgo >= 1; weeksAgo--) {
+    // Keep 104 consecutive workouts, ending with the current Monday and Tuesday.
+    for (let weeksAgo = 26; weeksAgo >= 0; weeksAgo--) {
       const then = new Date(now.getFullYear(), now.getMonth(), now.getDate() - weeksAgo * 7);
       const { week } = workoutWeek.calendar(then);
       for (const { day } of basePlan) {
+        if ((weeksAgo === 26 && day < 2) || (weeksAgo === 0 && day >= 2)) continue;
         const sessions = plan.week[day].sessions;
         const progression = 5 * Math.floor((26 - weeksAgo) / 4);
-        const lighterWeek = weeksAgo % 7 === 0 ? 10 : 0;
+        const lighterWeek = weeksAgo > 0 && weeksAgo % 7 === 0 ? 10 : 0;
         const exercises = sessions.flatMap((session) =>
           session.exercises.map(({ id, name, sets }, index) => ({
             id, name, sets,
