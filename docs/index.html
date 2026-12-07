@@ -179,8 +179,7 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4. <a href="https://flexweek.pages.dev/">Open the live FlexWeek app</a>. The plan uses fixed rules (no AI); exercise descriptions come from a live call to the free wger exercise API.<br />
-        <strong>Demo:</strong> Local prototype with the example week: Upper / Lower / Full Body plan, only 2 training days, soccer Thursday, home equipment.
+        <strong>Current Status:</strong> Build 5 is live. <a href="https://flexweek.pages.dev/">Open FlexWeek</a> or <a href="https://flexweek.pages.dev/?demo=showcase">try the showcase with sample workouts</a>. The plan uses fixed rules. Exercise descriptions come from the free wger exercise API.
       </p>
       <img src="prototype.png" alt="FlexWeek prototype: base plan and constraints on the left, the adjusted Mon–Sun week and a list of changes with one-line reasons on the right" style="width:100%;height:auto;border:1px solid var(--border);border-radius:8px;" />
       <p>
@@ -191,7 +190,7 @@
       </p>
       <img src="api-call-wger.png" alt="FlexWeek week view with the info bubble open for Barbell Bench Press: wger's description, the bench-press picture, and the line 'Description and pictures: wger.de (CC BY-SA)'" style="width:100%;max-width:448px;height:auto;border:1px solid var(--border);border-radius:8px;" />
       <p class="meta">Screenshot of the local app on 2026-11-16: Monday's Barbell Bench Press, info bubble open, answer loaded live from wger.</p>
-      <p class="meta">Two-minute video coming in Build 5.</p>
+      <p class="meta">The Build 5 walkthrough was submitted through Icerynk. It shows setting up a base week, swapping and logging an exercise, and reviewing workout history.</p>
     </section>
 
     <!-- LIVING PRD (Updated every week!) -->
@@ -406,9 +405,12 @@
       <div class="log-entry">
         <h3>Build 5 · Ship.installer: Launch Ops, Rollback Check & 2-Min Video (Due Dec 7)</h3>
         <ul>
-          <li><strong>Launch Ops & Safety:</strong> [Verified no exposed keys, set spend cap, tested 2-minute rollback]</li>
-          <li><strong>2-Minute Video & Final Polish:</strong> [Link/embed above]</li>
-          <li><strong>Cost & time this week:</strong> $[0.00] · [0] hours</li>
+          <li><strong>Launch operations:</strong> Moved the app to Cloudflare Pages on its own address and forwarded the old app URL. This isolates browser sign-in storage from other projects on the shared class site. A phone check confirmed sign-in, the forward, and the showcase QR code.</li>
+          <li><strong>Security and spending:</strong> Scanned 125 commits and the deployed files for common private-key patterns. The scan found no private keys. Hosting uses the free tier, and the app has no metered AI or exercise API calls requiring a spending cap.</li>
+          <li><strong>Rollback drill:</strong> Deployed a version with a visible test label, then restored the previous deployment in the Cloudflare Pages dashboard. Phone screenshots captured the label at 2:00 a.m. ET and the restored screen at 2:01 a.m. ET.</li>
+          <li><strong>Tester evidence:</strong> A tester set up a profile and logged a full-body workout without help. The PostHog replay captured the logged state on the legacy app address.</li>
+          <li><strong>Video and final polish:</strong> Submitted the walkthrough through Icerynk. On mobile, the week picker now sits above the workout board. The base schedule reads as a list, and the swap menu groups exercises by compatibility and primary muscle. All 193 automated tests passed.</li>
+          <li><strong>Cost and time:</strong> $0 for hosting and API runtime. Agent spend and hours were not recorded in this log.</li>
         </ul>
       </div>
     </section>
