@@ -97,8 +97,10 @@ test('planner edits selected weekdays on Friday and retains independent swaps ac
   assert.ok(elements.get('week').innerHTML.includes('data-swap-day="4"'));
   const source = before.week[2].sessions[0].exercises[0];
   const choice = exerciseAlternatives(source.id, 'full')[0];
-  const swap = (day) => elements.get('week').listeners.change({ target: {
-    dataset: { swapDay: String(day), swapSession: '0', swapExercise: '0' }, value: choice.id,
+  const swap = (day) => elements.get('week').listeners.click({ target: {
+    closest: (selector) => selector === '[data-swap-day]' ? {
+      dataset: { swapDay: String(day), swapSession: '0', swapExercise: '0' }, value: choice.id,
+    } : null,
   } });
   swap(0);
   assert.equal(vm.runInContext('JSON.stringify(currentResult)', context), JSON.stringify(before));
@@ -115,10 +117,7 @@ test('planner edits selected weekdays on Friday and retains independent swaps ac
   before = monday;
   elements.get('workout-day').listeners.click({ target: { closest: () => ({ dataset: { pickDay: '2' } }) } });
   elements.get('mode-modify').listeners.click();
-  elements.get('week').listeners.change({ target: {
-    dataset: { swapDay: '2', swapSession: '0', swapExercise: '0' },
-    value: choice.id,
-  } });
+  swap(2);
   const after = JSON.parse(vm.runInContext('JSON.stringify(currentResult)', context));
   assert.equal(after.week[2].sessions[0].exercises[0].name, choice.name);
   assert.match(elements.get('week').innerHTML, /your choice/);

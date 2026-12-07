@@ -398,7 +398,7 @@
       <div id="changes"><p class="empty">Changes will appear here.</p></div>
     </div>
 
-    <div class="layout below-hero">
+    <div class="layout below-hero" id="below-hero">
       <div class="card" id="day-navigation">
         <div class="section-head"><h2>Your week</h2><p class="cta-label">Pick a day to see or log it</p></div>
         <p id="week-context" class="hint"></p>
@@ -491,6 +491,16 @@
     };
 
     const $ = (id) => document.getElementById(id);
+    const mobileWeek = window.matchMedia?.('(max-width: 820px)');
+    if (mobileWeek) {
+      const placeWeekPicker = () => {
+        // Move the same picker so keyboard and reading order follow the layout.
+        if (mobileWeek.matches) $('day-hero').before($('day-navigation'));
+        else $('below-hero').prepend($('day-navigation'));
+      };
+      placeWeekPicker();
+      mobileWeek.addEventListener('change', placeWeekPicker);
+    }
     const options = (obj, selected) =>
       Object.entries(obj).map(([k, v]) => `<option value="${k}"${k === selected ? ' selected' : ''}>${v.name || v}</option>`).join('');
     const dateLabel = (index, weekday = 'long') =>
@@ -556,8 +566,9 @@
       }).join('');
       if (preview) {
         const exercises = day.sessions.flatMap((entry) => entry.exercises);
-        const boardName = selectedDay === todayIndex ? "Today's board" : `${dateLabel(selectedDay).split(',')[0]}'s board`;
-        $('week').innerHTML = exercises.length ? `<div class="board"><h3 class="board-h">${esc(boardName)}</h3><ol class="board-list day-exercises">${exercises.map((exercise) =>
+        const weekday = dateLabel(selectedDay).split(',')[0];
+        const boardName = selectedDay === todayIndex ? "Today's board" : `${weekday}'s board`;
+        $('week').innerHTML = exercises.length ? `<div class="board"><h3 class="board-h"><span class="board-heading-desktop">${esc(boardName)}</span><span class="board-heading-mobile"><mark>${esc(weekday)}</mark>'s board</span></h3><ol class="board-list day-exercises">${exercises.map((exercise) =>
           `<li><span>${esc(exercise.name)}</span><span class="board-sets">${esc(exercise.sets)} sets</span></li>`).join('')}</ol></div>` : '';
         return;
       }
@@ -589,16 +600,17 @@
         // Adding: any exercise the equipment allows that isn't in this day yet, grouped by main muscle.
         const inDay = new Set(w.sessions.flatMap((s) => s.exercises.map((e) => e.id)));
         const available = canChangeExercises ? addableExercises(resultEquipment).filter((e) => !inDay.has(e.id)) : [];
+        const groups = new Map();
+        available.forEach((e) => {
+          const muscle = e.primaryMuscles[0];
+          if (!groups.has(muscle)) groups.set(muscle, []);
+          groups.get(muscle).push(e);
+        });
+        const muscleLabel = (muscle) => esc(muscle[0].toUpperCase() + muscle.slice(1));
         const addMenu = (sessionIndex, s) => {
-          const groups = new Map();
-          available.forEach((e) => {
-            const muscle = e.primaryMuscles[0];
-            if (!groups.has(muscle)) groups.set(muscle, []);
-            groups.get(muscle).push(`<option value="${esc(e.id)}">${esc(e.name)}</option>`);
-          });
           return `<div class="add-row"><select data-add-day="${dayIndex}" data-add-session="${sessionIndex}" aria-label="Add an exercise to ${esc(w.day)} ${esc(s.label)}">
             <option value="">+ Add exercise…</option>
-            ${[...groups].map(([muscle, opts]) => `<optgroup label="${muscle[0].toUpperCase() + muscle.slice(1)}">${opts.join('')}</optgroup>`).join('')}
+            ${[...groups].map(([muscle, choices]) => `<optgroup label="${muscleLabel(muscle)}">${choices.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`).join('')}
           </select></div>`;
         };
         w.activities.forEach((a) => parts.push(`<span class="chip sport">${esc(a)}</span>`));
@@ -606,7 +618,6 @@
         w.sessions.forEach((s, sessionIndex) => {
           if (w.sessions.length > 1) parts.push(`<span class="chip session">${esc(s.label)}</span>`);
           const matching = available.filter((e) => fitsSession(e, s.type));
-          const other = available.filter((e) => !fitsSession(e, s.type));
           const exerciseRows = s.exercises.map((e, exerciseIndex) => {
             const typed = draft?.[e.id] || {};
             const unit = weightUnit(typed);
@@ -624,15 +635,18 @@
               result = last ? `<p class="last-result">Last logged · ${esc(last.sets)} sets × ${esc(last.reps)} reps · ${esc(H.formatWeight(last.weight, unit))}</p>` : '';
             }
             const similar = new Set(canChangeExercises ? exerciseAlternatives(e.id, resultEquipment).map((a) => a.id) : []);
-            const group = (label, choices) => choices.length ? `<optgroup label="${esc(label)}">${[...choices]
-              .sort((a, b) => Number(similar.has(b.id)) - Number(similar.has(a.id)))
-              .map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</optgroup>` : '';
-            const control = logged ? '<small>Logged</small>' : !canChangeExercises ? '<small>Read-only</small>' : available.length
-              ? `<select data-swap-day="${dayIndex}" data-swap-session="${sessionIndex}" data-swap-exercise="${exerciseIndex}" aria-label="Swap ${esc(e.name)}">
-                  <option value="">Swap exercise…</option>
-                  ${group(`Fits ${SESSION_TYPES[s.type].name}`, matching)}${group('Other exercises', other)}
-                </select>`
-              : '<small>No alternatives available</small>';
+            const swapId = `swap-${dayIndex}-${sessionIndex}-${exerciseIndex}`;
+            const swapGroup = (label, choices) => `<details><summary>${label}</summary>${choices.length
+              ? `<ul>${choices.map((a) => `<li><button type="button" data-swap-day="${dayIndex}" data-swap-session="${sessionIndex}" data-swap-exercise="${exerciseIndex}" value="${esc(a.id)}">${esc(a.name)}</button></li>`).join('')}</ul>`
+              : '<p class="hint">No compatible exercises available.</p>'}</details>`;
+            const compatible = [...matching].sort((a, b) => Number(similar.has(b.id)) - Number(similar.has(a.id)));
+            const browseGroups = [...groups].sort(([a], [b]) => a.localeCompare(b));
+            const swapOptions = available.length ? `<div id="${swapId}" class="swap-options" hidden>
+              ${swapGroup(`Compatible ${esc(SESSION_TYPES[s.type].name.toLowerCase())} exercises`, compatible)}
+              ${browseGroups.map(([muscle, choices]) => swapGroup(muscleLabel(muscle), choices)).join('')}
+            </div>` : '';
+            const swap = swapOptions ? `<button type="button" class="swap-btn" data-swap-toggle="${swapId}" aria-label="Swap ${esc(e.name)}" aria-expanded="false" aria-controls="${swapId}">${log
+              ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-5v5h5m-4 4a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></svg>' : 'Swap exercise'}</button>` : '';
             const info = `<button type="button" class="info-btn" data-info="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="About ${esc(e.name)}" aria-expanded="false" aria-controls="exercise-info">i</button>`;
             const history = `<button type="button" class="exercise-history-btn" data-exercise-history="${dayIndex}-${sessionIndex}-${exerciseIndex}" aria-label="History for ${esc(e.name)}" aria-haspopup="dialog" aria-controls="exercise-history">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 16l5-5 4 2 6-7"/></svg>
@@ -643,15 +657,12 @@
             const reason = e.swapReason || e.addReason;
             if (log) {
               const next = s.exercises[exerciseIndex + 1];
-              const swapId = `swap-${dayIndex}-${sessionIndex}-${exerciseIndex}`;
-              const swap = canChangeExercises && available.length ? `<button type="button" class="swap-btn" data-swap-toggle="${swapId}" aria-label="Swap ${esc(e.name)}" aria-expanded="false" aria-controls="${swapId}">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-5v5h5m-4 4a8 8 0 0 0 14 3l3-3m0 5v-5h-5"/></svg>
-              </button>` : '';
               return `<li class="gym-lift"><div class="gym-lift-heading"><h3>${esc(e.name)}</h3>${swap}${info}${history}</div>
-                ${swap ? `<div id="${swapId}" class="swap-options" hidden>${control}</div>` : ''}${result}${boxes}
+                ${swapOptions}${result}${boxes}
                 ${next && logging ? `<p class="hint">Up next · ${esc(next.name)}</p>` : ''}</li>`;
             }
-            return `<li class="day-edit-exercise"><div><strong>${esc(e.name)}</strong>${info}${history}<span class="sets">${esc(e.sets)} sets</span>${reason ? `<p class="meta">${esc(reason)}</p>` : ''}</div><div class="day-edit-controls">${control}${remove}</div></li>`;
+            const control = swap || (logged ? '<small>Logged</small>' : !canChangeExercises ? '<small>Read-only</small>' : '<small>No alternatives available</small>');
+            return `<li class="day-edit-exercise"><div><strong>${esc(e.name)}</strong>${info}${history}<span class="sets">${esc(e.sets)} sets</span>${reason ? `<p class="meta">${esc(reason)}</p>` : ''}</div><div class="day-edit-controls">${control}${remove}</div>${swapOptions}</li>`;
           }).join('');
           parts.push(log
             ? `<ol class="gym-lifts" aria-label="${esc(s.label)} exercises">${exerciseRows}</ol>`
@@ -883,16 +894,6 @@
         }
         $('week').querySelector?.('[data-type-day]')?.focus();
         return;
-      } else if (t.dataset.swapDay !== undefined) {
-        const day = Number(t.dataset.swapDay);
-        const session = changeableSession(day, Number(t.dataset.swapSession));
-        if (!session) return;
-        const index = Number(t.dataset.swapExercise);
-        const already = currentResult.week[day].sessions.some((s) => s.exercises.some((e) => e.id === t.value));
-        const replacement = already ? null : swapExercise(session.exercises[index], t.value, resultEquipment, session.type);
-        if (!replacement) { renderResult(currentResult); return; }
-        session.exercises[index] = replacement;
-        currentResult.notes = currentResult.notes.filter((n) => n !== NO_CHANGES);
       } else if (t.dataset.addDay !== undefined) {
         const day = Number(t.dataset.addDay);
         const session = changeableSession(day, Number(t.dataset.addSession));
@@ -908,11 +909,25 @@
       }
       saveWorkout();
       renderResult(currentResult);
-      if (mode === 'log' && t.dataset.swapDay !== undefined) {
-        const id = `swap-${Number(t.dataset.swapDay)}-${Number(t.dataset.swapSession)}-${Number(t.dataset.swapExercise)}`;
-        $('week').querySelector?.(`[data-swap-toggle="${id}"]`)?.focus();
-      }
     });
+
+    function chooseSwap(button) {
+      const day = Number(button.dataset.swapDay);
+      const sessionIndex = Number(button.dataset.swapSession);
+      const index = Number(button.dataset.swapExercise);
+      const session = changeableSession(day, sessionIndex);
+      if (!session) return;
+      const already = currentResult.week[day].sessions.some((s) => s.exercises.some((e) => e.id === button.value));
+      const replacement = already ? null : swapExercise(session.exercises[index], button.value, resultEquipment, session.type);
+      if (replacement) {
+        session.exercises[index] = replacement;
+        currentResult.notes = currentResult.notes.filter((n) => n !== NO_CHANGES);
+        saveWorkout();
+      }
+      renderResult(currentResult);
+      const id = `swap-${day}-${sessionIndex}-${index}`;
+      $('week').querySelector?.(`[data-swap-toggle="${id}"]`)?.focus();
+    }
 
     function removeExercise(day, sessionIndex, index) {
       if (mode !== 'modify') return;
@@ -1115,13 +1130,11 @@
         const options = $(swap.dataset.swapToggle);
         options.hidden = !options.hidden;
         swap.setAttribute('aria-expanded', String(!options.hidden));
-        if (!options.hidden) {
-          const picker = options.querySelector('select');
-          picker?.focus();
-          try { picker?.showPicker?.(); } catch (_) { /* the revealed select can still be opened directly */ }
-        }
+        if (!options.hidden) options.querySelector('summary')?.focus();
         return;
       }
+      const replacement = event.target.closest('[data-swap-day]');
+      if (replacement) { chooseSwap(replacement); return; }
       const save = event.target.closest('[data-save-day]');
       if (save) { saveLoggedDay(Number(save.dataset.saveDay)); return; }
       const remove = event.target.closest('[data-remove]');

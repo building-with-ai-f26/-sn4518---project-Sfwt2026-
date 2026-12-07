@@ -48,8 +48,9 @@ function loadPlanner(data = new Map(), clock = new Date(2026, 10, 13, 12)) {
     type: (exerciseId, field, value) => el('week').listeners.input({ target: { dataset: { logField: field, logExercise: exerciseId }, value } }),
     save: (day) => el('week').listeners.click({ target: {
       closest: (selector) => (selector === '[data-save-day]' ? { dataset: { saveDay: String(day) } } : null) } }),
-    swap: (day, exercise, id) => el('week').listeners.change({ target: {
-      dataset: { swapDay: String(day), swapSession: '0', swapExercise: String(exercise) }, value: id } }),
+    swap: (day, exercise, id) => el('week').listeners.click({ target: {
+      closest: (selector) => selector === '[data-swap-day]' ? {
+        dataset: { swapDay: String(day), swapSession: '0', swapExercise: String(exercise) }, value: id } : null } }),
     // Picking from "+ Add exercise…", and pressing an exercise's "✕ Remove".
     add: (day, id) => el('week').listeners.change({ target: { dataset: { addDay: String(day), addSession: '0' }, value: id } }),
     remove: (day, exercise) => el('week').listeners.click({ target: {
@@ -331,10 +332,11 @@ test('log view allows swapping and adding while keeping drafts tied to the origi
   const catalog = require('../docs/app/exercises.js').EXERCISES;
   const replacement = catalog.find((e) => e.name === 'Back Squat');
   const added = catalog.find((e) => e.name === 'Pull-Up');
-  const menu = page.week().match(/data-swap-exercise="0"[^>]*>([\s\S]*?)<\/select>/)[1];
-  assert.match(menu, /label="Fits Push"[\s\S]*?<\/optgroup>\s*<optgroup label="Other exercises">[\s\S]*?Back Squat/);
-  assert.match(menu.split('</optgroup>')[0], /Incline/);
-  assert.doesNotMatch(menu.split('</optgroup>')[0], /Back Squat|Pull-Up/);
+  const menu = page.week().match(/id="swap-4-0-0"[^>]*>([\s\S]*?)<\/div>/)[1];
+  const [compatible] = menu.trim().split('</details>');
+  assert.match(compatible, /^<details><summary>Compatible push exercises<\/summary>[\s\S]*Incline/);
+  assert.doesNotMatch(compatible, /Back Squat|Pull-Up/);
+  assert.match(menu, /<summary>Quadriceps<\/summary>(?:(?!<\/details>)[\s\S])*Back Squat/);
   assert.ok(!menu.includes(`value="${retained.id}"`));
   page.type(exercise.id, 'reps', '8');
   page.type(retained.id, 'reps', '12');
