@@ -2,7 +2,7 @@
 
 ## My kind of app (today)
 
-**Database with sign-in, no AI** (since November 28, 2026). FlexWeek is still a static app on GitHub Pages, but people now sign in with email and password through Supabase Auth, and their data is saved in a Supabase table. The section "Accounts (Supabase)" below covers this setup. The "Build 3 audit" section after it is the record from before accounts.
+**Database with sign-in, no AI** (since November 28, 2026). FlexWeek is still a static app (on Cloudflare Pages at https://flexweek.pages.dev/ since December 7, 2026; before that on GitHub Pages), but people now sign in with email and password through Supabase Auth, and their data is saved in a Supabase table. The section "Accounts (Supabase)" below covers this setup. The "Build 3 audit" section after it is the record from before accounts.
 
 ## Accounts (Supabase)
 
@@ -17,7 +17,7 @@
 **Isolation check (account A vs account B).** Done by hand on November 29, 2026, on the live site in an incognito window (no saved browser data). I created test account B: it started at an empty profile form, with none of account A's profile, week or logged sets. I filled in a profile for B and signed out, then signed in as A: A's profile and logged set were still there, and nothing from B appeared. This check is the proof against the real database; the automated tests use a fake Supabase.
 
 **Known risks, accepted for now.**
-- **Sign-in token on the shared origin.** supabase-js keeps the session token in localStorage, which every site on `building-with-ai-f26.github.io` shares. A script on another class site could read it and act as that user until the token expires: read and change their FlexWeek data, and only theirs, because Row Level Security still applies. The password itself is never stored. **Plan:** in Build 5, move FlexWeek to its own address so no other site shares its storage.
+- **Sign-in token in browser storage.** supabase-js keeps the session token in localStorage. Until December 7, 2026 the app was on `building-with-ai-f26.github.io`, where every class site shares that storage, so a script on another class site could have read the token and acted as that user. **Fixed in Build 5:** the app moved to `flexweek.pages.dev`, which no other class site shares. The old address now forwards and removes its leftover token (`docs/app/move.js`, `tests/move.test.js`). **What is left:** a browser that never visits the old address again keeps its old token there, and removing it does not cancel it at Supabase. A script running on FlexWeek itself could still read the current token.
 - **Open sign-ups.** With Confirm email off, anyone can create accounts with any address, including addresses they don't own, and can make many of them. Each account still reaches only its own rows (Row Level Security), and an account costs nothing to run, so the worst case today is junk accounts and rows in the free tier. **This changes the moment FlexWeek calls an AI model or any other API that charges per call:** fake accounts could then spend my money. Before that happens (AGENTS.md rule 9), the key must sit on a server and never in `docs/`, carry a hard spending cap, and have a per-account limit enforced on the server. Sign-ups need protection too: Confirm email back on with my own email provider (custom SMTP, which needs a domain), or a CAPTCHA.
 - **The CDN is a dependency.** If jsDelivr is down or blocked, the app can't load supabase-js and nobody can sign in. The integrity hash protects against tampering, not outages.
 - **A last change can be lost.** Changes are sent to Supabase in the background, and again when the tab is hidden, closed or comes back online. If the tab closes in the middle of a send, or the device is offline when it closes, the last change may not arrive. Sign out waits for every change to be sent and refuses to sign out if it can't.
@@ -55,7 +55,7 @@ Everything from here down describes FlexWeek as it was at Build 3, before sign-i
 
 ### What is left (updated since)
 
-- **Shared origin:** still open; with accounts it now affects the sign-in token too. See "Known risks" under Accounts above.
+- **Shared origin:** closed on December 7, 2026 by moving the app to its own address. See "Known risks" under Accounts above.
 - **People sharing a device:** fixed by accounts. Each person signs in and sees only their own data. Profiles saved in the browser before accounts are still there and can be imported into a new account once.
 - **No Content Security Policy:** the app uses inline scripts and PostHog's loader, so a strict CSP would need restructuring. Escaping covers the injection risk found above.
 - **Classmate phone walkthrough:** scheduled for the pod session on Nov 24. Results will be recorded in the Build 3 log.
