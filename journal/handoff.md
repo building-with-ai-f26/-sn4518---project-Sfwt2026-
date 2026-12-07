@@ -1,5 +1,39 @@
 # Agent handoff log
 
+## 2026-12-07 — Claude Code: app moved to Cloudflare Pages (Build 5)
+
+- The user approved moving the app to the free https://flexweek.pages.dev/ (no domain). Created the Pages project `flexweek` (needed `--force` once, because Wrangler now steers new projects to Workers) and uploaded `docs/app`. The user signed in from their phone with no issue.
+- Added `docs/app/move.js`: the old GitHub Pages app address removes the old sign-in token and forwards, keeping `?demo=showcase`. Updated links and hosting notes. 193 tests pass.
+- **Publishing the app is now manual:** see Shipping in AGENTS.md.
+- **Still open for Build 5:** rollback test and logs, key check, unassisted-run evidence, two-minute video, PRD and build log, submission (Dec 7 noon). Pod deck Dec 7 5 PM.
+
+## 2026-12-02 - Showcase starts with Monday and Tuesday logged
+
+- PR #25 merged at a96d4dc. Pages reported the commit built and served the updated showcase.js. The existing QR still points to the same route.
+- Seeded the current Monday and Tuesday and moved the beginning of the 104-workout sample forward by two sessions. Thursday and Friday remain open. All 187 tests passed, and a targeted seed check verified both logged days across Monday, Wednesday, and Sunday visits. A physical phone check was unavailable.
+
+## 2026-12-02 - Showcase published to the existing FlexWeek site
+
+- PR #24 merged at cf8c6c8 after all 187 tests passed. GitHub Pages reported the commit built after a retry during an Actions incident. Live HTML and showcase.js served correctly. The native Pages deployment ID is 8235191222.
+- Inspected the live welcome screen at 390 px and decoded the local 800 px flexweek-showcase-qr.png. It points to the existing /app/?demo=showcase URL. A physical phone scan and live workout interactions were not tested.
+
+## 2026-12-02 - Showcase demo built locally
+
+- On showcase-demo, /app/?demo=showcase opens a welcome screen for Mr. TrialUser, then four days of Upper/Lower training with 104 fictional logs over 26 weeks. The demo uses in-memory storage, including for workout edits, and starts fresh on reload.
+- All 187 tests passed, including the demo boot path without Supabase. GitHub CLI reports an invalid saved login. PR, deployment, signed-out phone check, and QR are pending.
+
+## 2026-12-02 - Codex caught up after Build 4 submission
+
+- The user confirmed Build 4 is complete and submitted. Local main matches origin/main at 337e8ea according to Git status. All 186 tests passed.
+- Reviewed the living PRD and Build 5 placeholders. The PRD proposes Modify remaining workouts. The cutoff, skipped days, and handling of swaps on replaced sessions still need definition if that feature is selected.
+- Next change pending user direction. Existing handoff edits and untracked .impeccable/ files were preserved.
+
+## 2026-12-01 (night) — Claude Code: Build 4 page merged and live; Codex closed
+
+- Codex is closed; Claude Code now does the work. Removed Codex's assumed "(Nov 28–Dec 1)" from the Build 4 hours (`12f1229`; Build 4 added 8 hours on top of Builds 1–3). Opened and merged [PR #23](https://github.com/building-with-ai-f26/-sn4518---project-Sfwt2026-/pull/23), merge `337e8ea`. 186 tests pass. Pages deploy succeeded; the live product page shows the Build 4 section and all 9 evidence images, `build4-submission.png` and the app return HTTP 200.
+- Icerynk note: Codex's draft said "two testers could not get in, so I removed the email confirmation step", but one of the two was the unexplained 404. The user got a corrected note.
+- **Next (the user does both on Icerynk, due Dec 2 noon ET):** Build 4 submission (link = product page, the corrected note, upload `docs/evidence/build4-submission.png`), and the pod check-in (link to a podmate's product + 2–3 sentences: their name, what was tried, what broke or confused, one suggestion). Then check `list_my_assignments` shows both handed in.
+
 ## 2026-12-01 — Wrote the Build 4 Track B product page
 
 - Updated `docs/index.html` with five-tester results, Auth-log timings, three before/after fixes, the PostHog replay screenshot, and the tester-driven changes to PRD v4. Recorded the user's Build 4 total of 8 hours and $0. The page links to the live app, and the combined submission image remains a separate upload.

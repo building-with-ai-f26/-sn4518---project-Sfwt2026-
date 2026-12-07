@@ -5,7 +5,7 @@
 - **Builder:** Sebastian Nieto (`sebastian-nieto-1309`)
 - **Pod:** TBD
 - **Product Page & Living PRD:** https://building-with-ai-f26.github.io/-sn4518---project-Sfwt2026-/
-- **App:** [FlexWeek on GitHub Pages](https://building-with-ai-f26.github.io/-sn4518---project-Sfwt2026-/app/)
+- **App:** [flexweek.pages.dev](https://flexweek.pages.dev/)
 
 ## Start here: Build 1
 

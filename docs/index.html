@@ -169,7 +169,7 @@
       <h1>FlexWeek</h1>
       <p class="tagline">A training coach for people who lift on a weekly plan and play other sports: tell it this week's real-life constraints and it rewrites the week, keeping the balance and explaining every change.</p>
       <div class="cta-row">
-        <a class="btn" href="./app/" onclick="window.posthog && posthog.capture('clicked_try_product')">Open FlexWeek →</a>
+        <a class="btn" href="https://flexweek.pages.dev/" onclick="window.posthog && posthog.capture('clicked_try_product')">Open FlexWeek →</a>
         <a class="btn btn-secondary" href="#prd">Read the Living PRD</a>
         <a class="btn btn-secondary" href="#build-log">Weekly Build Log</a>
       </div>
@@ -179,7 +179,7 @@
     <section id="live-demo">
       <h2>Product Showcase (Prototype / Live App / 2-Min Video)</h2>
       <p>
-        <strong>Current Status:</strong> Build 4. <a href="./app/">Open the live FlexWeek app</a>. The plan uses fixed rules (no AI); exercise descriptions come from a live call to the free wger exercise API.<br />
+        <strong>Current Status:</strong> Build 4. <a href="https://flexweek.pages.dev/">Open the live FlexWeek app</a>. The plan uses fixed rules (no AI); exercise descriptions come from a live call to the free wger exercise API.<br />
         <strong>Demo:</strong> Local prototype with the example week: Upper / Lower / Full Body plan, only 2 training days, soccer Thursday, home equipment.
       </p>
       <img src="prototype.png" alt="FlexWeek prototype: base plan and constraints on the left, the adjusted Mon–Sun week and a list of changes with one-line reasons on the right" style="width:100%;height:auto;border:1px solid var(--border);border-radius:8px;" />
@@ -227,9 +227,9 @@
 
       <h3>4. Architecture</h3>
       <p>A browser page uses fixed JavaScript rules and a 120-exercise catalog to generate routines. Each person signs in with email and password. Their profile, base week, dated workouts and history are saved to their account in Supabase, so they follow them to any device. Exercise information loads from wger when requested and is cached for the page session, with local instructions as a fallback. No AI model or secret key is required; the browser talks to Supabase directly with its public key.</p>
-      <p><strong>Hosting:</strong> GitHub Pages serves the static site from <code>/docs</code> on <code>main</code>, with the app at <code>/app/</code>. Every merged pull request deploys automatically.</p>
+      <p><strong>Hosting:</strong> Cloudflare Pages serves the app at <a href="https://flexweek.pages.dev/">flexweek.pages.dev</a>, uploaded from <code>docs/app</code> with Cloudflare’s command-line tool, Wrangler. GitHub Pages serves this product page from <code>/docs</code> on <code>main</code> and forwards the old app address. Merging a pull request updates this page; the app needs its own upload.</p>
       <p><strong>Database:</strong> Supabase (free tier). One table, <code>user_data</code>, holds each account’s saved data as one row per item (<code>user_id</code>, <code>key</code>, <code>value</code>). Row Level Security lets a signed-in person read and change only their own rows; signed-out visitors get nothing. The app loads the account’s rows at sign-in and saves changes in the background. Data saved in a browser before accounts can be imported into a new account once. Each account holds one profile.</p>
-      <p><strong>Security:</strong> There are no secret keys anywhere: the site carries only Supabase’s publishable key and the PostHog key, both public by design, and a test fails if a secret key appears. Row Level Security limits every signed-in person to their own rows in Supabase, and signed-out visitors get nothing. supabase-js is pinned to one version with an integrity check. Anyone can create an account with no email confirmation (since December 1), which is safe only because an account costs nothing to run; before any paid or AI feature, the key goes on a server with a spending cap and a per-account limit, and sign-ups get protection. The known gap is that the sign-in token sits in browser storage shared by every class site on <code>github.io</code>; moving FlexWeek to its own address in Build 5 fixes that. Saved and fetched text is escaped before it is shown. Session Replay masks all text and inputs. Destructive, secret-related, and paid actions are on the agents’ “Ask me first” list. Details are in <a href="https://github.com/building-with-ai-f26/-sn4518---project-Sfwt2026-/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+      <p><strong>Security:</strong> There are no secret keys anywhere: the site carries only Supabase’s publishable key and the PostHog key, both public by design, and a test fails if a secret key appears. Row Level Security limits every signed-in person to their own rows in Supabase, and signed-out visitors get nothing. supabase-js is pinned to one version with an integrity check. Anyone can create an account with no email confirmation (since December 1), which is safe only because an account costs nothing to run; before any paid or AI feature, the key goes on a server with a spending cap and a per-account limit, and sign-ups get protection. In Build 5 the app moved to its own address, so the sign-in token no longer sits in browser storage shared with other class sites; the old address removes its leftover token when visited. Saved and fetched text is escaped before it is shown. Session Replay masks all text and inputs. Destructive, secret-related, and paid actions are on the agents’ “Ask me first” list. Details are in <a href="https://github.com/building-with-ai-f26/-sn4518---project-Sfwt2026-/blob/main/SECURITY.md">SECURITY.md</a>.</p>
 
       <h3>5. Unit Economics &amp; Analytics Snapshot</h3>
       <div class="grid-2">
@@ -250,7 +250,7 @@
           <div class="stat-value">TBD</div>
         </div>
       </div>
-      <p><strong>Cost basis:</strong> The current free wger integration and local rules engine have no per-run API charge. Hosting on GitHub Pages is free. Builds 1–4 used existing Claude and ChatGPT subscriptions, with $0 additional spending and no paid APIs or infrastructure. Active work time was about 3, 9, 12, and 8 hours.</p>
+      <p><strong>Cost basis:</strong> The current free wger integration and local rules engine have no per-run API charge. Hosting uses the free plans of Cloudflare Pages and GitHub Pages. Builds 1–4 used existing Claude and ChatGPT subscriptions, with $0 additional spending and no paid APIs or infrastructure. Active work time was about 3, 9, 12, and 8 hours.</p>
       <p><strong>Analytics evidence:</strong> PostHog records sessions on the published app. Build 4 used replays and Auth logs to investigate sign-up problems. The <a href="#build-4-replay">replay screenshot</a> shows the sign-up error with credentials masked.</p>
       <p><strong>Next measurement step:</strong> Track onboarding completion, first workout viewed, first swap saved, and return use through explicit funnel events.</p>
 

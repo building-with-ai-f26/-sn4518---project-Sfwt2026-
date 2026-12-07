@@ -22,8 +22,8 @@
 
 1. Run `node --test tests/` before every commit.
 2. Work on a branch and open a pull request against `main`.
-3. Merge once the checks pass. GitHub Pages publishes `main` from `/docs`, with FlexWeek at `/app/`.
-4. Wait for the Pages deployment to succeed in GitHub Actions. Open the live app on a phone and check what changed.
+3. Merge once the checks pass. GitHub Pages publishes `main` from `/docs`: the product page, and the old app address `/app/`, which only forwards (`docs/app/move.js`). The app itself is at https://flexweek.pages.dev/ on Cloudflare Pages and does **not** update on merge: from an up-to-date `main`, run `npx wrangler@4 pages deploy docs/app --project-name flexweek --branch main` (the user logs in with `npx wrangler@4 login`).
+4. Wait for the GitHub Pages deployment to succeed in GitHub Actions and for Wrangler to report success. Open the live app on a phone and check what changed.
 5. Report the live URL and what you verified.
 
 ## Ask me first
