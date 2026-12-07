@@ -71,11 +71,19 @@ input { caret-color: var(--accent); }
 .on-photo .hero-meta { color: #ddd8d0; }
 .hero-meta:empty { display: none; }
 .on-photo #day-actions { margin: 0; }
-.on-photo #mode-modify { background: rgb(20 20 19 / 60%); }
+#screen-main :is(#edit-profile, #view-history, #sign-out, #mode-modify, #adjust-week, #edit-week) {
+  background: #41413e;
+  border-color: #86847e;
+}
+#screen-main :is(#edit-profile, #view-history, #sign-out, #mode-modify, #adjust-week, #edit-week):hover {
+  background: #50504c;
+  border-color: #b3afa7;
+}
 .on-photo #week { align-self: center; }
 .on-photo #week:empty { display: none; }
 .board { padding: 28px 22px 12px; border-radius: 0; background: linear-gradient(#8d8a83 0 10px, #f1efe9 10px); /* top rail of the whiteboard */ color: #1b1b1a; box-shadow: 0 18px 40px rgb(0 0 0 / 45%); }
 .board-h { margin: 0 0 4px; padding-bottom: 8px; border-bottom: 2px solid #1b1b1a; color: #1b1b1a; font-size: 1.05rem; font-weight: 850; letter-spacing: 0; text-transform: none; }
+.board-heading-mobile { display: none; }
 .board-list { margin: 0; padding: 0 0 0 22px; }
 .board-list li { padding: 8px 0; border-bottom: 1px solid #d6d2c9; }
 .board-list li:last-child { border-bottom: 0; }
@@ -83,7 +91,7 @@ input { caret-color: var(--accent); }
 .board-sets { float: right; margin-left: 12px; color: #a8431a; font-weight: 800; }
 .below-hero { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .below-hero > .card + .card { margin-top: 0; }
-.below-hero .week-strip-key { color: var(--muted); }
+#day-navigation .week-strip-key { color: var(--muted); }
 .week-adjust-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .week-adjust-row select { width: 100%; min-height: 44px; }
 /* Base workout editor: every day Mon→Sun. Orange circle = training day; rest days are faded, with no dropdown. */
@@ -95,8 +103,9 @@ input { caret-color: var(--accent); }
 .base-day-row.off .base-day-toggle .dot { border-color: var(--muted); background: transparent; }
 .base-day-row.off .base-day-toggle:hover { opacity: 1; }
 .base-rest { color: var(--muted); font-size: .875rem; opacity: .7; padding-left: 4px; }
-.base-list { display: grid; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
-.base-list li { display: flex; gap: 10px; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.base-list { margin: 0 0 14px; padding: 0; list-style: none; background: #2c2c2a; }
+.base-list li { display: flex; gap: 10px; padding: 8px 12px; color: var(--muted); }
+.base-list li + li { border-top: 1px solid var(--border); }
 .base-list-day { min-width: 2.6rem; color: var(--text); font-weight: 850; }
 .week-strip-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 0; color: var(--text); font-size: .875rem; }
 .week-strip-key .key-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -136,6 +145,13 @@ input { caret-color: var(--accent); }
 /* lb/kg switch (logging screen and the History popup): the chosen unit is filled orange. */
 .gym-lift-heading .swap-btn { display: inline-grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; }
 .swap-options { margin-top: 8px; }
+.swap-options details { border-bottom: 1px solid var(--border); }
+.swap-options summary { padding: 12px 8px; min-height: 44px; cursor: pointer; font-weight: 700; }
+.swap-options summary:hover, .swap-options details[open] > summary { background: var(--bg); }
+.swap-options ul { list-style: none; margin: 0 0 8px; padding: 0 8px; display: grid; gap: 4px; }
+.swap-options li button { width: 100%; min-height: 44px; text-align: left; }
+.day-edit-exercise:has(.swap-options:not([hidden])) { flex-wrap: wrap; }
+.day-edit-exercise > .swap-options { flex-basis: 100%; min-width: 0; }
 .exercise-weight { min-width: 0; }
 .unit-switch { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; padding: 2px; background: var(--bg); }
 .unit-switch button { min-width: 52px; min-height: 40px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-weight: 700; }
@@ -185,7 +201,7 @@ input { caret-color: var(--accent); }
 .day-edit-exercise .sets, .day-edit-exercise .meta { display: block; color: var(--muted); font-size: .875rem; }
 .day-edit-exercise .meta { margin: 4px 0 0; }
 .day-edit-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.day-edit-controls select { max-width: min(100%, 225px); min-height: 44px; }
+.day-edit-controls .swap-btn { min-height: 44px; }
 .day-edit-controls .remove-btn { min-height: 44px; }
 .day-focused #day-done { margin-top: 12px; }
 .gym-logging .log-actions .primary { min-height: 48px; }
@@ -214,7 +230,10 @@ input { caret-color: var(--accent); }
   .profile-layout.history-only { grid-template-columns: minmax(0, 1fr); }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .layout > :first-child { order: 1; }
-  .below-hero > :first-child { order: 0; }
+  #day-navigation { margin-bottom: 20px; }
+  .board-heading-desktop { display: none; }
+  .board-heading-mobile { display: inline; }
+  .board-heading-mobile mark { padding: 1px 4px; border-radius: 4px; background: var(--select); color: #0b1a05; }
   .day-hero.on-photo, .day-hero.on-photo.has-board { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 22px;
     background: linear-gradient(180deg, rgb(20 20 19 / 62%) 0%, rgb(20 20 19 / 92%) 55%), url("./boxing-gym.jpg") center top / cover #2c2b29; }
 }

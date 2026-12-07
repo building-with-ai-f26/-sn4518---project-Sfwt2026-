@@ -1,5 +1,51 @@
 # Agent handoff log
 
+## 2026-12-07 — Codex: exercise swap groups
+
+- The swap picker now opens with a compatible session group and alphabetical, expandable primary muscle groups. Muscle groups include eligible exercises from any session type. Equipment, duplicate, and saved-day checks still apply.
+- All 193 tests passed, including a push-to-squat swap. Rendered the expanded Quadriceps group in the local showcase at 390 and 1280 px. Changes are local on `mobile-week-board`. A signed-in phone check and deployment are pending.
+
+## 2026-12-07 — Codex: base schedule and button styling
+
+- Changed the Base workout schedule to charcoal rows with dividers and styled the six secondary actions as gray buttons in their existing locations. The Your week day picker and orange Start workout button retain their emphasis.
+- Verified the local showcase at 390 and 1280 px. All 193 tests passed. Signed-in phone verification and deployment remain pending. Both UI edits are local on `mobile-week-board`.
+
+## 2026-12-07 — Codex: mobile current-week layout implemented
+
+- On `mobile-week-board`, moved Your week above the board at the existing 820 px breakpoint. The mobile heading uses the selected weekday and the existing green selection accent. Desktop retains its prior layout and heading behavior. Both app modes use the same screen.
+- All 193 tests passed. Local showcase screenshots at 390 and 1280 px confirmed Thursday selection and layout. A signed-in phone check is pending. The edit is local and can ship with the Demo Day changes after the Build 5 recording.
+
+## 2026-12-07 — Codex: mobile current-week layout plan
+
+- The requested change is to put Your week above the selected day's board on mobile and emphasize the weekday in the board heading. The signed-in app and showcase share this screen.
+- App edits are pending plan approval under AGENTS.md. Next step is to use the existing mobile breakpoint and selected-day state, then check both modes at phone and desktop widths.
+
+## 2026-12-07 — Codex: UI scope for Demo Day
+
+- Confirmed that the signed-in app and `?demo=showcase` share `docs/app/index.html` and `gym-floor.css`. One UI pull request and one Cloudflare Pages deployment can update both. Verify each mode separately, including any affected demo-only or sign-in screens.
+- No app edits requested. Build 5 video, product page updates, and submission were still open in the prior handoff. Next step is to record the current live build for the noon deadline, then scope any Demo Day tweaks the user chooses.
+
+## 2026-12-07 (early morning) — Claude Code → Codex: Build 5 checks done; video, log and submission left
+
+**State:** `main` = `origin/main` = `96928e2` (PR #26). 193 tests passed on it. The live app https://flexweek.pages.dev/ is the good version. This handoff entry is the only tracked change, left uncommitted: include it in the next PR. Untracked on purpose so far: `.impeccable/`, `flexweek-showcase-qr.png` (old address), `flexweek-showcase-qr-pages-dev.png` (new; the user put it in their slides and scanned it successfully).
+
+**The user is a student of this topic:** explain each step and concept briefly as you go.
+
+**Due:** Build 5 Dec 7 12:00 PM New York (Product Page URL + live app URL + video link). Pod deck Dec 7 5 PM. Demo Day Dec 8 9 AM. Sponsor memo Dec 14 noon.
+
+**Done since the entry below**
+- The user checked on their phone: sign-in at the new address, forwarding from the old `/app/` link, and the new QR code. Not confirmed: a PostHog event or replay from `flexweek.pages.dev`.
+- **Rollback drill passed.** Uploaded a labeled test release (`f71e06ff`); the user rolled back to `23ce25ac` in the Cloudflare dashboard. Phone screenshots show the label at 2:00 and gone at 2:01 AM ET. The release had gone up around 1:52, partly because the menu was hard to find. Direct link: https://dash.cloudflare.com/19ecf1b198319d2241cf208ade5ac8ff/pages/view/flexweek (add it to AGENTS.md as the rollback plan). Screenshots: `gitignore screenshots/2 min fix/`; they show the user's name, goal and BMI, so crop before publishing.
+- **Key check:** searched 125 commits and the live files for common private-key patterns. Only bare prefixes in text and the `.env.example` placeholder. No AI or paid API, so no spending cap applies.
+- **Logs:** Cloudflare deployment list, GitHub Actions `pages-build-deployment`, Supabase dashboard Logs. The user was asked to open each once; not confirmed.
+- **Unassisted run:** `gitignore screenshots/Posthog/Logged Excercise.png` (replay from Nov 30, 10:29 AM ET, phone, old address, Full Body "Logged ✓", numbers masked). The user confirmed it wasn't them or their phone and they gave no help. Crop out the other recordings before publishing. Suggested caption: tester got in, set up a profile and saved a workout; sign-in first failed until the email was confirmed (fixed Dec 1).
+
+**Left to do**
+1. **Video, about 2 minutes:** problem, complete run of the live app, analytics/test evidence. The user will screen record on their phone. Recommended a test account (saved days are final; their own screen shows name and BMI). Next step was writing the script with exact taps (buttons: Start workout, Edit this day, Save Logged Day, Workout History, Adjust current week). Then the user uploads it (unlisted YouTube or Drive link).
+2. **PRD and Build 5 log** on `docs/index.html` (placeholders; also "Current Status: Build 4" and "video coming in Build 5"). Ask the user for hours and spend; no paid hosting or domain was bought. Merging updates the Product Page only; the app needs a Wrangler upload (AGENTS.md Shipping).
+3. The user submits on Icerynk, then the pod deck. Demo Day asks for "real AI inside"; FlexWeek has none, so don't imply it. Rule 9 in AGENTS.md applies before adding any.
+4. Later: `npx wrangler@4 logout` once nothing more needs uploading; sponsor memo; `PRODUCT.md` still says browser storage.
+
 ## 2026-12-07 — Claude Code: app moved to Cloudflare Pages (Build 5)
 
 - The user approved moving the app to the free https://flexweek.pages.dev/ (no domain). Created the Pages project `flexweek` (needed `--force` once, because Wrangler now steers new projects to Workers) and uploaded `docs/app`. The user signed in from their phone with no issue.
