@@ -1,5 +1,38 @@
 # Agent handoff log
 
+## 2026-12-14 — Claude Code: Sponsor Memo published (decision: pause)
+
+- The user reviewed the memo with Claude Duet (saved as a private Claude Doc, "FlexWeek sponsor memo (draft)"). Its text is now `SPONSOR_MEMO.md` (replaces the blank template) and the product page's last stat box links to it ("Sponsor Memo (Final): Pause"). 193 tests pass. The memo is due Dec 14 at 11:59 PM New York time; the user hands it in on Icerynk (agents can't submit).
+- Memo claims checked against this log: Supabase email rate limit, Confirm email off, $0 cost, no AI, Cloudflare Pages, five testers. The memo says the limit "locked two testers out"; the exact record is two refused until they clicked the email link and one who hit the hourly limit and never got in.
+
+## 2026-12-07 — Build 5 closeout
+
+- The user confirmed the Icerynk submission. The public product page includes the Build 5 launch log and video submission note, with 4 hours for Build 5, approximately 36 total project hours, and $0 agent spend. The Drive link was shared through Icerynk. Confirm with the course rubric if the public page must also carry a playable link.
+- The app and showcase are live on Cloudflare Pages release `2f4ba387`. PR #27 shipped the mobile week layout, schedule and button styles, and expandable swap groups. PRs #28 and #29 published the product page and cost update through GitHub Pages. Local `main` matches `origin/main` at `19164a7`. All 193 tests passed.
+- Next checks: confirm a new PostHog event or replay from `flexweek.pages.dev`, and run the live swap flow on a signed-in phone. The unassisted tester replay is from the legacy address, and the updated swap flow was verified locally.
+- This closeout is saved locally in `journal/handoff.md`.
+
+## 2026-12-07 — Build 5 time and cost published
+
+- Recorded 4 hours for Build 5, approximately 36 cumulative project hours, and $0 agent spend. PR #29 merged as `19164a7` and GitHub Pages run `47801271989` succeeded. All 193 tests passed.
+
+## 2026-12-07 — Build 5 submitted and product page published
+
+- The user confirmed the Icerynk submission. PR #28 merged as `b79d74d`, GitHub Pages run `47800541996` succeeded, and the live page shows the Build 5 launch log, showcase link, and Icerynk video note. The Drive link remains in the submission. All 193 tests passed. Agent spend and hours are still unrecorded.
+
+## 2026-12-07 — Build 5 demo recording uploaded
+
+- The user supplied the Google Drive link in chat. A signed-out request reached the Demo Video.mp4 file page. Playback is still unverified. The link was kept out of the repository and public product page.
+
+## 2026-12-07 — Build 5 demo recording saved
+
+- The user recorded `gitignore screenshots/Demo Video.mp4`. Next steps are to upload it to obtain a shareable link, add the link and Build 5 log to the product page, and submit the three links on Icerynk.
+
+## 2026-12-07 — Codex: Demo Day UI deployed
+
+- PR #27 merged as `2d1c75c`. All 193 tests passed before the feature commit. GitHub Pages run `47784263574` succeeded, and Wrangler deployed Cloudflare Pages release `2f4ba387` using Windows' trusted certificate store.
+- Production HTML and CSS match the merged files byte for byte. The public showcase welcome screen rendered at 390 px. Interactive browser access was unavailable, so the full live swap and signed-in phone checks are still open. The improved screens were exercised locally before release.
+
 ## 2026-12-07 — Codex: exercise swap groups
 
 - The swap picker now opens with a compatible session group and alphabetical, expandable primary muscle groups. Muscle groups include eligible exercises from any session type. Equipment, duplicate, and saved-day checks still apply.

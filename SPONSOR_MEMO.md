@@ -1,44 +1,38 @@
-# Sponsor Memo — Invest, Maintain, or Sunset
+# Sponsor Memo: FlexWeek
 
-Keep the finished memo to **one page**. Publish it here, link it from your Product Page, and submit in Icerynk.
+**Due:** Monday, Dec 14, 2026 at 11:59 PM, New York time
+**Product:** FlexWeek ([live app](https://flexweek.pages.dev/))
+**Builder:** Sebastian Nieto
 
-**Due:** Monday, Dec 14, 2026 at noon, New York time  
-**Product:** [Project Name] ([Live URL](#))  
-**Builder:** [Your Name]
+**Decision: pause.**
 
----
+FlexWeek works, and it solves a problem I actually have: my training week rarely goes as planned, especially because I go to different gyms, and when I play sports I adjust the rest of my week to avoid strain. I also like trying different exercises to find the ones that are easiest on my joints and still work the muscle well. FlexWeek lets me set my usual week once, swap in an exercise for the same muscle when a day changes, and log my sets, reps and weight next to what I lifted last time. That logging is the core, so it has to be as seamless as possible.
 
-## 1. Executive Call: `[INVEST / MAINTAIN / SUNSET]`
-*In 2–3 sentences, state your recommendation to a sponsor and the primary evidence behind your call.*
+The app is live on Cloudflare Pages, I tested it with five people outside class, and it costs close to nothing to run. I'm pausing rather than continuing because the next steps need time and know-how I don't have right now, not money or better AI. I plan to pick it back up over winter break.
 
----
+## Why pause and not continue
 
-## 2. Real Usage & Evidence
-*Who actually used the product (outside of you), what job did they use it for, and what happened?*
+- **I'm not confident about security yet.** Logins are plain email and password through Supabase. During testing, its confirmation emails hit a rate limit and locked two testers out, so I turned confirmation off, which means anyone can sign up with an email they don't own. I don't know security well enough yet to be sure my users' data and logins are safe. I'm also considering adding "Sign in with Google," which Supabase supports, so people don't need another password just for FlexWeek.
+- **I'm not trying to grow it.** I'd be happy if a few friends and I used it instead of paying for gym app subscriptions.
+- **Time.** Finals come first this winter.
 
-- **Users & sessions (with PostHog evidence):** 
-- **What worked in their hands:** 
-- **Where they got stuck or what broke:** 
+## Why not kill it
 
----
+It works, I'd use it, and keeping it live costs about $0. Killing it would save almost nothing.
 
-## 3. Total Cost of Ownership (TCO) & Unit Economics
-*Total what it actually cost to build and run over the 6-week sprint.*
+## Does it need AI?
 
-| Cost Category | Actual Spend | Notes |
-| :--- | :--- | :--- |
-| **Coding Agent / Build Tokens** | `$` | |
-| **Runtime Inference / API Calls** | `$` | Avg `$___` per user task |
-| **Hosting & Infrastructure** | `$` | |
-| **Builder Hours** | `___ hrs` | |
-| **Total Sprint Cost** | **`$___` + `___ hrs`** | |
+No. FlexWeek is rules-based: swaps match the same muscle and movement type, and exercise guides come from external sites. If I add AI later, it would be where rules can't cope or for more complex features.
 
----
+## What it costs
 
-## 4. What Broke (and How You Recovered)
-*Name the most important failure modes—deterministic bugs, model hallucinations, latency, security/ops issues—and what your tests/evals caught (or missed).*
+- **Fixed:** $0 today on the free plans of Supabase, Cloudflare Pages and PostHog, with no custom domain.
+- **Variable:** close to $0 per user, since there are no model calls.
 
----
+## What would bring it back
 
-## 5. Risks & Next 30 Days
-*If we **Invest** or **Maintain**, what are the top operational, security, or cost risks, and what is the concrete 30-day plan? If we **Sunset**, what did we learn and what should be archived?*
+1. Email confirmation back on and a better login.
+2. UI improvements, and finishing the exercise library, since some exercises have no GIF on the site the app pulls them from.
+3. Connecting my Whoop data. Whoop has a developer guide I want to learn at my own pace, and it would mean updating the PRD and adding a small server piece to keep the secret key out of the browser.
+
+I don't need domain experts or a stakeholder meeting for any of this. Mostly I need time to learn.
